@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title data-i18n="appTitle">Transcode</title>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- ===================== ЭКРАН ОЧЕРЕДИ ===================== -->
+    <div id="mainScreen">
+      <header class="head">
+        <div class="mark" aria-hidden="true">
+          <span class="mark-bar b1"></span><span class="mark-bar b2"></span>
+          <span class="mark-bar b3"></span><span class="mark-bar b4"></span>
+        </div>
+        <div class="head-text">
+          <p class="eyebrow" data-i18n="tagline">LOCAL · IN-BROWSER · FFMPEG.WASM</p>
+          <h1 data-i18n="appTitle">Transcode</h1>
+        </div>
+        <button id="openSidePanelBtn" class="icon-btn" data-i18n-title="openInSidePanel">▤</button>
+        <button id="pinSidePanelBtn" class="icon-btn" data-i18n-title="pinSidePanel">📌</button>
+        <button id="headerPresetsBtn" class="icon-btn" data-i18n-title="presetsManage">★</button>
+        <button id="settingsBtn" class="icon-btn" data-i18n-title="settings">⚙</button>
+      </header>
+
+      <section id="dropZone" class="drop">
+        <input type="file" id="fileInput" accept="video/*,audio/*" multiple hidden />
+        <div class="drop-inner">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v12m0-12l-4 4m4-4l4 4M5 17v2a2 2 0 002 2h10a2 2 0 002-2v-2"
+                  stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p><span data-i18n="dropHint">Drop files here</span><br /><span data-i18n="dropHintSub">or click to choose</span></p>
+        </div>
+      </section>
+
+      <div id="overallSection" class="overall hidden">
+        <div class="overall-row">
+          <span data-i18n="overall">Overall progress</span>
+          <span id="overallPercent">0%</span>
+        </div>
+        <div class="meter" id="overallMeter"></div>
+      </div>
+
+      <div class="queue-toolbar">
+        <div class="spacer"></div>
+        <button id="pauseBtn" class="ghost-btn hidden" data-i18n="pause">Pause</button>
+        <button id="clearDoneBtn" class="ghost-btn hidden" data-i18n="clearDone">Clear finished</button>
+      </div>
+
+      <ul id="uploadingList" class="queue-list"></ul>
+      <ul id="queueList" class="queue-list"></ul>
+      <p id="busyHint" class="queue-empty busy-hint hidden" data-i18n="busyHint"></p>
+      <p id="queueEmptyHint" class="queue-empty" data-i18n="queueEmpty">Queue is empty</p>
+
+      <button id="convertAllBtn" class="convert-btn hidden" data-i18n="convertAll">Convert all</button>
+
+      <details id="logDetails" class="log-details">
+        <summary data-i18n="log">Log</summary>
+        <pre id="log" class="log"></pre>
+      </details>
+    </div>
+
+    <!-- ===================== ЭКРАН НАСТРОЕК ===================== -->
+    <div id="settingsScreen" class="hidden">
+      <header class="head">
+        <button id="backBtn" class="icon-btn" data-i18n-title="back">←</button>
+        <div class="head-text"><h1 data-i18n="settings">Settings</h1></div>
+      </header>
+
+      <div class="settings-row">
+        <label data-i18n="language">Language</label>
+        <select id="languageSelect">
+          <option value="auto" data-i18n="languageAuto">Auto (browser)</option>
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+          <option value="uk">Українська</option>
+        </select>
+      </div>
+
+      <div class="settings-row">
+        <label data-i18n="theme">Theme</label>
+        <select id="themeSelect">
+          <option value="auto" data-i18n="themeAuto">System</option>
+          <option value="dark" data-i18n="themeDark">Dark</option>
+          <option value="light" data-i18n="themeLight">Light</option>
+        </select>
+      </div>
+
+      <div class="settings-row">
+        <label data-i18n="downloadFolder">Save folder (inside Downloads)</label>
+        <input type="text" id="downloadFolderInput" placeholder="VideoConverter" maxlength="120" />
+        <p class="settings-hint" data-i18n="downloadFolderHint">
+          Browsers can't save outside the Downloads folder — this is a subfolder inside it. Leave empty to save directly into Downloads.
+        </p>
+      </div>
+
+      <label class="settings-check">
+        <input type="checkbox" id="askEachTimeCheck" />
+        <span data-i18n="askEachTime">Ask where to save every file (instead of auto-saving)</span>
+      </label>
+
+      <label class="settings-check">
+        <input type="checkbox" id="framesAsZipCheck" />
+        <span data-i18n="framesAsZip">Pack storyboard frames into one ZIP file</span>
+      </label>
+    </div>
+
+    <!-- ===================== ЭКРАН СВОИХ ПРЕСЕТОВ ===================== -->
+    <div id="presetsScreen" class="hidden">
+      <header class="head">
+        <button id="presetsBackBtn" class="icon-btn" data-i18n-title="back">←</button>
+        <div class="head-text"><h1 data-i18n="presetsTitle">My presets</h1></div>
+        <button id="presetsAddBtn" class="icon-btn" data-i18n-title="add">+</button>
+      </header>
+
+      <ul id="presetsList" class="queue-list"></ul>
+      <p id="presetsEmptyHint" class="queue-empty" data-i18n="presetsEmpty">You don't have any custom presets yet</p>
+
+      <div id="presetEditor" class="preset-editor hidden">
+        <div class="settings-row">
+          <label data-i18n="presetsNameLabel">Name</label>
+          <input type="text" id="presetNameInput" />
+        </div>
+        <div class="settings-row">
+          <label data-i18n="formatPreset">Format</label>
+          <select id="presetFormatSelect"></select>
+        </div>
+        <div class="qi-finetune-grid">
+          <label><span data-i18n="resolution">Resolution</span>
+            <select id="presetResolutionSelect"></select>
+          </label>
+          <label><span data-i18n="videoBitrate">Video bitrate</span><input id="presetVBitrateInput" type="text" placeholder="1000k" /></label>
+          <label><span data-i18n="audioBitrate">Audio bitrate</span><input id="presetABitrateInput" type="text" placeholder="160k" /></label>
+          <label><span data-i18n="fps">FPS</span><input id="presetFpsInput" type="number" min="1" max="60" placeholder="30" /></label>
+          <label><span data-i18n="crf">CRF</span><input id="presetCrfInput" type="number" min="0" max="51" placeholder="23" /></label>
+        </div>
+        <div class="preset-editor-actions">
+          <button id="presetSaveBtn" class="convert-btn" data-i18n="presetsSave">Save</button>
+          <button id="presetCancelBtn" class="ghost-btn" data-i18n="presetsCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== ШАБЛОН СВОЕГО ПРЕСЕТА ===================== -->
+  <template id="presetItemTemplate">
+    <li class="queue-item preset-item">
+      <div class="qi-row">
+        <div class="qi-info">
+          <div class="qi-name"></div>
+          <div class="qi-meta"></div>
+        </div>
+        <button class="preset-edit-btn ghost-btn small" data-i18n="presetsEdit">Edit</button>
+        <button class="preset-delete-btn qi-remove" data-i18n-title="presetsDelete">×</button>
+      </div>
+    </li>
+  </template>
+
+  <!-- ===================== ШАБЛОН ЭЛЕМЕНТА ОЧЕРЕДИ ===================== -->
+  <template id="queueItemTemplate">
+    <li class="queue-item">
+      <div class="qi-row">
+        <span class="qi-drag" data-i18n-title="dragToReorder">⋮⋮</span>
+        <div class="qi-info">
+          <div class="qi-name"></div>
+          <div class="qi-meta"></div>
+        </div>
+        <span class="qi-status"></span>
+        <button class="qi-toggle-config" data-i18n-title="configure">⚙</button>
+        <button class="qi-remove" data-i18n-title="remove">×</button>
+      </div>
+      <div class="qi-meter"><div class="qi-meter-fill"></div></div>
+
+      <div class="qi-config hidden">
+        <div class="qi-config-row">
+          <label class="qi-format-preset-label"><span data-i18n="formatPreset">Format / preset</span><select class="qi-format-preset"></select></label>
+        </div>
+        <p class="qi-preset-desc"></p>
+
+        <div class="qi-frames-config hidden">
+          <label data-i18n="storyboardEvery">Every, sec</label>
+          <input type="number" class="qi-frame-interval" min="0.2" step="0.5" value="2" />
+        </div>
+
+        <details class="qi-trim-crop">
+          <summary data-i18n="trimCrop">Trim &amp; crop</summary>
+
+          <div class="qi-trim-row">
+            <span class="qi-trim-from-label">0:00</span>
+            <div class="dual-range">
+              <div class="dual-range-track"><div class="dual-range-fill"></div></div>
+              <input type="range" class="qi-trim-from" min="0" max="0" step="1" value="0" />
+              <input type="range" class="qi-trim-to" min="0" max="0" step="1" value="0" />
+            </div>
+            <span class="qi-trim-to-label">0:00</span>
+          </div>
+
+          <div class="qi-crop-section">
+            <div class="qi-crop-canvas-wrap">
+              <img class="qi-crop-thumb" draggable="false" />
+              <div class="qi-crop-box">
+                <div class="handle h-nw" data-mode="nw"></div><div class="handle h-ne" data-mode="ne"></div>
+                <div class="handle h-sw" data-mode="sw"></div><div class="handle h-se" data-mode="se"></div>
+              </div>
+            </div>
+            <div class="qi-crop-time-row">
+              <span data-i18n="cropPreviewTime">Preview frame, sec</span>
+              <input type="range" class="qi-crop-time" min="0" max="0" step="0.5" value="0" />
+              <span class="qi-crop-time-label">0:00</span>
+            </div>
+            <div class="qi-crop-actions">
+              <button class="qi-crop-reset ghost-btn small" data-i18n="cropReset">Reset</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="qi-finetune">
+          <summary data-i18n="fineTune">Fine-tune</summary>
+          <div class="qi-finetune-grid">
+            <label><span data-i18n="resolution">Resolution</span>
+              <select class="qi-resolution"></select>
+            </label>
+            <label><span data-i18n="videoBitrate">Video bitrate</span><input class="qi-vbitrate" type="text" placeholder="1000k" /></label>
+            <label><span data-i18n="audioBitrate">Audio bitrate</span><input class="qi-abitrate" type="text" placeholder="160k" /></label>
+            <label><span data-i18n="fps">FPS</span><input class="qi-fps" type="number" min="1" max="60" placeholder="30" /></label>
+            <label><span data-i18n="crf">CRF</span><input class="qi-crf" type="number" min="0" max="51" placeholder="23" /></label>
+          </div>
+        </details>
+      </div>
+
+      <div class="qi-result hidden">
+        <span class="qi-saved-note"></span>
+        <a class="qi-download" href="#" data-i18n="downloadAgain">Download again</a>
+      </div>
+      <p class="qi-error hidden"></p>
+    </li>
+  </template>
+
+  <script type="module" src="./ui/panel.ts"></script>
+</body>
+</html>

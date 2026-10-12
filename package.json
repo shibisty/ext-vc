@@ -1,0 +1,36 @@
+{
+  "name": "ext-vc",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Video Converter — очередь конвертации видео/аудио в браузере на ffmpeg.wasm (Chrome + Firefox)",
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/copy-ffmpeg.mjs",
+    "dev": "vite build --mode chrome --watch",
+    "dev:firefox": "vite build --mode firefox --watch",
+    "build": "npm run build:chrome && npm run build:firefox",
+    "build:chrome": "vite build --mode chrome",
+    "build:firefox": "vite build --mode firefox",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:engine": "vitest run --config vitest.engine.config.ts",
+    "test:e2e": "npm run build:chrome && node tests/e2e/chrome.e2e.mjs",
+    "zip": "npm run build && node scripts/zip.mjs",
+    "check": "npm run typecheck && npm test && npm run test:engine"
+  },
+  "dependencies": {
+    "@ffmpeg/core-st": "0.11.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/chrome": "^0.1.0",
+    "@types/node": "^22.10.0",
+    "fake-indexeddb": "^6.2.5",
+    "fflate": "^0.8.2",
+    "jsdom": "^26.1.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.7",
+    "vitest": "^3.2.7"
+  }
+}
