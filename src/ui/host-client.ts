@@ -1,6 +1,6 @@
-// Отправка запросов хосту очереди. В Chrome хост — offscreen-документ,
-// которого может ещё не быть (его создаёт service worker), поэтому первый
-// запрос идёт через ensureHost и с повтором, пока получатель не появится.
+// Sends requests to the queue host. In Chrome the host is an offscreen document
+// that may not exist yet (the service worker creates it), so the first request
+// goes through ensureHost and is retried until a receiver appears.
 
 import { ext, errorMessage } from "../shared/api";
 import type { BackgroundRequest, HostRequest } from "../shared/messages";
@@ -19,7 +19,7 @@ export async function sendToHost<T = unknown>(req: Req, attempts = 20): Promise<
   for (let i = 0; i < attempts; i++) {
     try {
       const res = await ext.runtime.sendMessage(msg);
-      // undefined = получателя ещё нет (offscreen поднимается).
+      // undefined = no receiver yet (offscreen document is starting up).
       if (res !== undefined) return res as T;
     } catch (e) {
       lastError = e;

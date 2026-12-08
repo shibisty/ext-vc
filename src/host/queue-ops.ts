@@ -1,4 +1,4 @@
-// Чистые операции над очередью (без побочных эффектов) — удобно тестировать.
+// Pure queue operations (no side effects) — easy to test.
 
 import type { Job, JobConfig, SourceMeta } from "../shared/types";
 
@@ -34,7 +34,7 @@ const EDITABLE_KEYS: (keyof JobConfig)[] = [
   "thumbDataUrl",
 ];
 
-/** Применяет правку настроек только к черновику и только по разрешённым полям. */
+/** Applies a settings patch only to a draft and only for allowed fields. */
 export function applyPatch(job: Job, patch: Partial<JobConfig>): boolean {
   if (job.status !== "draft") return false;
   let changed = false;
@@ -50,9 +50,9 @@ export function applyPatch(job: Job, patch: Partial<JobConfig>): boolean {
 export const isOrderable = (j: Job) => j.status === "draft" || j.status === "pending";
 
 /**
- * Новый порядок для задач, которые ещё не начали конвертироваться. Остальные
- * (converting/done/error) остаются на своих местах; неизвестные id игнорируются,
- * а переставляемые задачи, которых нет в orderedIds, сохраняются в конце слотов.
+ * New order for jobs that haven't started converting yet. The others
+ * (converting/done/error) stay in place; unknown ids are ignored,
+ * and reorderable jobs missing from orderedIds are kept at the end of the slots.
  */
 export function reorder(queue: Job[], orderedIds: string[]): Job[] {
   const orderable = queue.filter(isOrderable);
@@ -80,8 +80,8 @@ export function badgeFor(queue: Job[]): { text: string; color: string } {
 }
 
 /**
- * Восстановление после перезапуска браузера: прерванная задача снова встаёт
- * в очередь, а сама очередь — на паузу (пользователь сам решает, продолжать ли).
+ * Recovery after a browser restart: the interrupted job goes back
+ * into the queue, and the queue itself is paused (the user decides whether to continue).
  */
 export function restoreQueue(jobs: Job[], order: string[] | undefined): { queue: Job[]; paused: boolean } {
   const pos = new Map((order ?? []).map((id, i) => [id, i]));

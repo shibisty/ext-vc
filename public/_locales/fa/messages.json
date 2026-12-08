@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ویدیو و صدا را مستقیماً در مرورگر با ffmpeg.wasm تبدیل کنید: صف، پیش‌تنظیم، کوتاه‌سازی، برش کادر، استوری‌بورد. چیزی آپلود نمی‌شود.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

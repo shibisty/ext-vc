@@ -1,5 +1,5 @@
-// Загрузка настоящего @ffmpeg/core-st под Node: модуль компилируется один раз,
-// экземпляры создаются по одному на команду — ровно как в расширении.
+// Loads the real @ffmpeg/core-st under Node: the module is compiled once,
+// and one instance is created per command — exactly as in the extension.
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import type { CreateFFmpegCore, FFmpegCore } from "../../src/engine/core-types";
@@ -31,7 +31,7 @@ export async function freshCore(): Promise<TestCore> {
   return core;
 }
 
-/** Генерирует тестовое видео средствами самого ffmpeg.wasm (lavfi). */
+/** Generates a test video with ffmpeg.wasm itself (lavfi). */
 export async function makeInput(opts: { w: number; h: number; seconds: number; audio?: boolean; pixFmt?: string; fps?: number }) {
   const core = await freshCore();
   const fps = opts.fps ?? 25;
@@ -51,7 +51,7 @@ export interface ProbeInfo {
   audio?: { codec: string };
 }
 
-/** «ffprobe» на wasm: ffmpeg -i файл без выхода → разбор лога. */
+/** "ffprobe" in wasm: ffmpeg -i file with no output → parse the log. */
 export async function probe(data: ArrayBuffer, name: string): Promise<ProbeInfo> {
   const core = await freshCore();
   core.FS.writeFile(name, new Uint8Array(data));

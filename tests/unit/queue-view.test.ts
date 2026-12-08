@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadLang } from "../../src/shared/i18n";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { QueueView, type ViewContext } from "../../src/ui/queue-view";
 import type { Job } from "../../src/shared/types";
 import { job } from "./helpers";
+
+// Russian strings are asserted below; non-English dictionaries load lazily.
+beforeAll(() => loadLang("ru"));
 
 function setupDom() {
   const html = readFileSync(resolve(__dirname, "../../src/panel.html"), "utf8");
@@ -40,7 +44,7 @@ beforeEach(() => {
 const node = (id: string) => list.querySelector<HTMLLIElement>(`[data-id="${id}"]`)!;
 
 describe("QueueView (keyed render)", () => {
-  it("повторный рендер с теми же данными не пересоздаёт карточки", () => {
+  it("re-rendering with the same data doesn't rebuild cards", () => {
     const q = [job("a"), job("b")];
     view.render(q);
     const a = node("a");
@@ -48,7 +52,7 @@ describe("QueueView (keyed render)", () => {
     expect(node("a")).toBe(a);
   });
 
-  it("прогресс соседней задачи не трогает открытый конфигуратор черновика", () => {
+  it("another job's progress doesn't touch a draft's open configurator", () => {
     view.render([job("a", "converting"), job("b")]);
     node("b").querySelector<HTMLButtonElement>(".qi-toggle-config")!.click();
     const b = node("b");
@@ -59,7 +63,7 @@ describe("QueueView (keyed render)", () => {
     expect(node("a").querySelector<HTMLElement>(".qi-meter-fill")!.style.width).toBe("30%");
   });
 
-  it("изменение самой задачи пересоздаёт карточку, но открытые спойлеры сохраняются", () => {
+  it("a change to the job itself rebuilds the card, but open disclosures are kept", () => {
     view.render([job("a")]);
     node("a").querySelector<HTMLButtonElement>(".qi-toggle-config")!.click();
     const det = node("a").querySelector<HTMLDetailsElement>(".qi-finetune")!;
@@ -72,7 +76,7 @@ describe("QueueView (keyed render)", () => {
     expect(node("a").querySelector<HTMLDetailsElement>(".qi-finetune")!.open).toBe(true);
   });
 
-  it("правка в карточке уходит хосту, а эхо с той же правкой не пересоздаёт карточку", () => {
+  it("an edit in the card goes to the host, and the echo of that edit doesn't rebuild the card", () => {
     view.render([job("a")]);
     const a = node("a");
     const crf = a.querySelector<HTMLInputElement>(".qi-crf")!;
@@ -83,13 +87,13 @@ describe("QueueView (keyed render)", () => {
     expect(node("a")).toBe(a);
   });
 
-  it("порядок узлов следует очереди, удалённые исчезают", () => {
+  it("node order follows the queue, removed ones disappear", () => {
     view.render([job("a"), job("b"), job("c")]);
     view.render([job("c"), job("a")]);
     expect([...list.children].map((n) => (n as HTMLElement).dataset.id)).toEqual(["c", "a"]);
   });
 
-  it("не-черновик — поля заблокированы; ошибка показывает «Retry»", () => {
+  it("non-draft: fields are disabled; error shows \"Retry\"", () => {
     const failed: Job = job("a", "error", { error: "boom" });
     view.render([failed]);
     expect(node("a").querySelector<HTMLSelectElement>(".qi-format-preset")!.disabled).toBe(true);
@@ -98,7 +102,7 @@ describe("QueueView (keyed render)", () => {
     expect(c.retry).toHaveBeenCalledWith("a");
   });
 
-  it("разрешение «Исходное» локализовано, аудио не показывает видеополя", () => {
+  it("\"Source\" resolution is localized, audio shows no video fields", () => {
     view.setContext({ ...c, lang: "ru" });
     view.render([job("a", "draft", { isAudio: true, videoWidth: 0, videoHeight: 0 })]);
     const a = node("a");
@@ -109,7 +113,7 @@ describe("QueueView (keyed render)", () => {
 });
 
 describe("fillSelect", () => {
-  it("имя своего пресета попадает в option как текст, не как HTML", async () => {
+  it("custom preset name goes into option as text, not HTML", async () => {
     const { fillSelect } = await import("../../src/ui/format-select");
     const sel = document.createElement("select");
     fillSelect(sel, [{ label: "G", options: [{ value: "custom:x", label: "<img src=x onerror=alert(1)>" }] }]);

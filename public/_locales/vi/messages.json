@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Chuyển đổi video và âm thanh ngay trong trình duyệt với ffmpeg.wasm: hàng đợi, giá trị đặt sẵn, cắt, cắt khung. Không tải lên.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

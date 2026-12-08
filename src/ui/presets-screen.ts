@@ -1,4 +1,4 @@
-// Экран «Мои пресеты»: список, добавление, правка, удаление.
+// "My presets" screen: list, add, edit, delete.
 
 import type { CustomPreset, OutputFormat } from "../shared/types";
 import { AUDIO_FORMATS, VIDEO_FORMATS } from "../shared/presets";
@@ -14,7 +14,7 @@ export interface PresetsScreenDeps {
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-/** Значения формы редактора → параметры пресета (пустое поле = не задано). */
+/** Editor form values → preset params (empty field = not set). */
 export function paramsFromForm(f: { resolution: string; vbitrate: string; abitrate: string; fps: string; crf: string }) {
   return {
     resolution: f.resolution !== "source" ? f.resolution : undefined,

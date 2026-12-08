@@ -1,6 +1,6 @@
-// Копирует ffmpeg-core (@ffmpeg/core-st 0.11.1, однопоточная сборка) из
-// node_modules в public/lib/ffmpeg/. Заменяет прежние download-libs.sh/.ps1:
-// версия теперь зафиксирована в package-lock.json, а не в скрипте.
+// Copies ffmpeg-core (@ffmpeg/core-st 0.11.1, single-threaded build) from
+// node_modules to public/lib/ffmpeg/. Replaces the old download-libs.sh/.ps1:
+// the version is now pinned in package-lock.json rather than in the script.
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ const from = resolve(root, "node_modules/@ffmpeg/core-st/dist");
 const to = resolve(root, "public/lib/ffmpeg");
 
 if (!existsSync(from)) {
-  console.warn("[copy-ffmpeg] @ffmpeg/core-st не установлен — пропускаю");
+  console.warn("[copy-ffmpeg] @ffmpeg/core-st is not installed — skipping");
   process.exit(0);
 }
 mkdirSync(to, { recursive: true });

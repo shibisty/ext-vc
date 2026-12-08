@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <title data-i18n="appTitle">Transcode</title>
@@ -7,7 +7,7 @@
 <body>
   <div class="app" id="app">
 
-    <!-- ===================== ЭКРАН ОЧЕРЕДИ ===================== -->
+    <!-- ===================== QUEUE SCREEN ===================== -->
     <div id="mainScreen">
       <header class="head">
         <div class="mark" aria-hidden="true">
@@ -21,17 +21,19 @@
         <button id="openSidePanelBtn" class="icon-btn" data-i18n-title="openInSidePanel">▤</button>
         <button id="pinSidePanelBtn" class="icon-btn" data-i18n-title="pinSidePanel">📌</button>
         <button id="headerPresetsBtn" class="icon-btn" data-i18n-title="presetsManage">★</button>
+        <button id="a11yBtn" class="icon-btn" data-i18n-title="a11yButton"><span aria-hidden="true">♿</span></button>
+        <button id="tourBtn" class="icon-btn" data-i18n-title="tourButton"><span aria-hidden="true">?</span></button>
         <button id="settingsBtn" class="icon-btn" data-i18n-title="settings">⚙</button>
       </header>
 
-      <section id="dropZone" class="drop">
+      <section id="dropZone" class="drop" role="button" tabindex="0" aria-describedby="dropHintSub">
         <input type="file" id="fileInput" accept="video/*,audio/*" multiple hidden />
         <div class="drop-inner">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 3v12m0-12l-4 4m4-4l4 4M5 17v2a2 2 0 002 2h10a2 2 0 002-2v-2"
                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <p><span data-i18n="dropHint">Drop files here</span><br /><span data-i18n="dropHintSub">or click to choose</span></p>
+          <p><span data-i18n="dropHint">Drop files here</span><br /><span id="dropHintSub" data-i18n="dropHintSub">or click to choose</span></p>
         </div>
       </section>
 
@@ -40,7 +42,7 @@
           <span data-i18n="overall">Overall progress</span>
           <span id="overallPercent">0%</span>
         </div>
-        <div class="meter" id="overallMeter"></div>
+        <div class="meter" id="overallMeter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-i18n-aria="overall"></div>
       </div>
 
       <div class="queue-toolbar">
@@ -62,7 +64,7 @@
       </details>
     </div>
 
-    <!-- ===================== ЭКРАН НАСТРОЕК ===================== -->
+    <!-- ===================== SETTINGS SCREEN ===================== -->
     <div id="settingsScreen" class="hidden">
       <header class="head">
         <button id="backBtn" class="icon-btn" data-i18n-title="back">←</button>
@@ -70,17 +72,14 @@
       </header>
 
       <div class="settings-row">
-        <label data-i18n="language">Language</label>
+        <label for="languageSelect" data-i18n="language">Language</label>
         <select id="languageSelect">
-          <option value="auto" data-i18n="languageAuto">Auto (browser)</option>
-          <option value="ru">Русский</option>
-          <option value="en">English</option>
-          <option value="uk">Українська</option>
+          <!-- filled by panel.ts: "Auto" + 52 languages by their own names -->
         </select>
       </div>
 
       <div class="settings-row">
-        <label data-i18n="theme">Theme</label>
+        <label for="themeSelect" data-i18n="theme">Theme</label>
         <select id="themeSelect">
           <option value="auto" data-i18n="themeAuto">System</option>
           <option value="dark" data-i18n="themeDark">Dark</option>
@@ -89,7 +88,7 @@
       </div>
 
       <div class="settings-row">
-        <label data-i18n="downloadFolder">Save folder (inside Downloads)</label>
+        <label for="downloadFolderInput" data-i18n="downloadFolder">Save folder (inside Downloads)</label>
         <input type="text" id="downloadFolderInput" placeholder="VideoConverter" maxlength="120" />
         <p class="settings-hint" data-i18n="downloadFolderHint">
           Browsers can't save outside the Downloads folder — this is a subfolder inside it. Leave empty to save directly into Downloads.
@@ -105,9 +104,14 @@
         <input type="checkbox" id="framesAsZipCheck" />
         <span data-i18n="framesAsZip">Pack storyboard frames into one ZIP file</span>
       </label>
+
+      <div class="settings-buttons">
+        <button id="settingsA11yBtn" class="ghost-btn" data-i18n="a11yTitle">Accessibility</button>
+        <button id="settingsTourBtn" class="ghost-btn" data-i18n="tourButton">Tour of the screen</button>
+      </div>
     </div>
 
-    <!-- ===================== ЭКРАН СВОИХ ПРЕСЕТОВ ===================== -->
+    <!-- ===================== CUSTOM PRESETS SCREEN ===================== -->
     <div id="presetsScreen" class="hidden">
       <header class="head">
         <button id="presetsBackBtn" class="icon-btn" data-i18n-title="back">←</button>
@@ -145,7 +149,7 @@
 
   </div>
 
-  <!-- ===================== ШАБЛОН СВОЕГО ПРЕСЕТА ===================== -->
+  <!-- ===================== CUSTOM PRESET TEMPLATE ===================== -->
   <template id="presetItemTemplate">
     <li class="queue-item preset-item">
       <div class="qi-row">
@@ -159,11 +163,11 @@
     </li>
   </template>
 
-  <!-- ===================== ШАБЛОН ЭЛЕМЕНТА ОЧЕРЕДИ ===================== -->
+  <!-- ===================== QUEUE ITEM TEMPLATE ===================== -->
   <template id="queueItemTemplate">
     <li class="queue-item">
       <div class="qi-row">
-        <span class="qi-drag" data-i18n-title="dragToReorder">⋮⋮</span>
+        <button type="button" class="qi-drag" data-i18n-title="dragToReorder">⋮⋮</button>
         <div class="qi-info">
           <div class="qi-name"></div>
           <div class="qi-meta"></div>
@@ -172,7 +176,7 @@
         <button class="qi-toggle-config" data-i18n-title="configure">⚙</button>
         <button class="qi-remove" data-i18n-title="remove">×</button>
       </div>
-      <div class="qi-meter"><div class="qi-meter-fill"></div></div>
+      <div class="qi-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="qi-meter-fill"></div></div>
 
       <div class="qi-config hidden">
         <div class="qi-config-row">
@@ -192,23 +196,23 @@
             <span class="qi-trim-from-label">0:00</span>
             <div class="dual-range">
               <div class="dual-range-track"><div class="dual-range-fill"></div></div>
-              <input type="range" class="qi-trim-from" min="0" max="0" step="1" value="0" />
-              <input type="range" class="qi-trim-to" min="0" max="0" step="1" value="0" />
+              <input type="range" class="qi-trim-from" min="0" max="0" step="1" value="0" data-i18n-aria="trimFrom" />
+              <input type="range" class="qi-trim-to" min="0" max="0" step="1" value="0" data-i18n-aria="trimTo" />
             </div>
             <span class="qi-trim-to-label">0:00</span>
           </div>
 
           <div class="qi-crop-section">
             <div class="qi-crop-canvas-wrap">
-              <img class="qi-crop-thumb" draggable="false" />
-              <div class="qi-crop-box">
+              <img class="qi-crop-thumb" draggable="false" alt="" />
+              <div class="qi-crop-box" tabindex="0" role="group" data-i18n-aria="cropFrame">
                 <div class="handle h-nw" data-mode="nw"></div><div class="handle h-ne" data-mode="ne"></div>
                 <div class="handle h-sw" data-mode="sw"></div><div class="handle h-se" data-mode="se"></div>
               </div>
             </div>
             <div class="qi-crop-time-row">
               <span data-i18n="cropPreviewTime">Preview frame, sec</span>
-              <input type="range" class="qi-crop-time" min="0" max="0" step="0.5" value="0" />
+              <input type="range" class="qi-crop-time" min="0" max="0" step="0.5" value="0" data-i18n-aria="cropPreviewTime" />
               <span class="qi-crop-time-label">0:00</span>
             </div>
             <div class="qi-crop-actions">
@@ -238,6 +242,52 @@
       <p class="qi-error hidden"></p>
     </li>
   </template>
+
+  <!-- ===================== ACCESSIBILITY / WELCOME DIALOG ===================== -->
+  <dialog id="dlgA11y" class="vc-dialog" aria-labelledby="dlgA11yTitle" aria-describedby="dlgA11yIntro">
+    <h2 id="dlgA11yTitle" data-i18n="a11yTitle">Accessibility</h2>
+    <p id="dlgA11yIntro" data-i18n="a11yIntro"></p>
+
+    <div class="welcome-only settings-row">
+      <label for="welcomeLanguage" data-i18n="language">Language</label>
+      <select id="welcomeLanguage"></select>
+    </div>
+    <div class="welcome-only settings-row">
+      <label for="welcomeTheme" data-i18n="theme">Theme</label>
+      <select id="welcomeTheme">
+        <option value="auto" data-i18n="themeAuto">System</option>
+        <option value="dark" data-i18n="themeDark">Dark</option>
+        <option value="light" data-i18n="themeLight">Light</option>
+      </select>
+    </div>
+
+    <div class="settings-row">
+      <label for="a11yTextSize" data-i18n="a11yTextSize">Text size</label>
+      <div class="a11y-size-row">
+        <input type="range" id="a11yTextSize" min="1" max="1.75" step="0.05" value="1" />
+        <output id="a11yTextSizeOut" for="a11yTextSize">100%</output>
+      </div>
+    </div>
+    <label class="settings-check"><input type="checkbox" id="a11yContrast" /><span data-i18n="a11yContrast">High contrast</span></label>
+    <label class="settings-check"><input type="checkbox" id="a11yReadableFont" /><span data-i18n="a11yReadableFont">Readable font</span></label>
+    <label class="settings-check"><input type="checkbox" id="a11yReduceMotion" /><span data-i18n="a11yReduceMotion">Reduce motion</span></label>
+    <label class="settings-check"><input type="checkbox" id="a11yFocusRing" /><span data-i18n="a11yFocusRing">Always show the keyboard focus</span></label>
+    <label class="settings-check"><input type="checkbox" id="a11yAnnounce" /><span data-i18n="a11yAnnounce">Announce finished files to screen readers</span></label>
+
+    <div class="a11y-keys">
+      <h3 data-i18n="a11yKeysTitle">Keyboard</h3>
+      <p data-i18n="a11yKeys"></p>
+    </div>
+
+    <div class="dialog-actions">
+      <button id="a11yResetBtn" class="ghost-btn settings-only" data-i18n="a11yReset">Reset</button>
+      <button id="a11yTourBtn" class="ghost-btn" data-i18n="tourButton">Tour of the screen</button>
+      <button id="a11yDoneBtn" class="convert-btn" data-i18n="a11yDone">Done</button>
+    </div>
+  </dialog>
+
+  <!-- Screen-reader announcements (finished / failed files) -->
+  <div id="srLive" class="sr-only" aria-live="polite" role="status"></div>
 
   <script type="module" src="./ui/panel.ts"></script>
 </body>

@@ -1,6 +1,6 @@
-// Фоновая страница Firefox (MV2, persistent). В Firefox нет chrome.offscreen,
-// зато есть постоянная фоновая страница с DOM и Worker — она и играет роль
-// offscreen-документа: здесь живёт очередь, и все API доступны напрямую.
+// Firefox background page (MV2, persistent). Firefox has no chrome.offscreen,
+// but it has a persistent background page with DOM and Worker — it plays the role
+// of the offscreen document: the queue lives here, and all APIs are available directly.
 
 import { QueueHost, type HostPlatform } from "../host/queue-host";
 import { QueueDb } from "../shared/db";
@@ -45,5 +45,10 @@ async function main() {
   });
   await ready;
 }
+
+// First installation: open the welcome page (language, accessibility settings, tour).
+ext.runtime.onInstalled.addListener((details) => {
+  if (details.reason === "install") void ext.tabs.create({ url: ext.runtime.getURL("panel.html?welcome&mode=tab") });
+});
 
 void main();

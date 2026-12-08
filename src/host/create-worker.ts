@@ -1,5 +1,5 @@
-// Vite распознаёт именно такую запись и собирает воркер отдельным classic-скриптом
-// (worker.format = "iife" в vite.config.ts) — нужен importScripts() для ffmpeg-core.
+// Vite recognizes exactly this form and builds the worker as a separate classic script
+// (worker.format = "iife" in vite.config.ts) — importScripts() is needed for ffmpeg-core.
 import { ext } from "../shared/api";
 import { WorkerEngine } from "./engine";
 

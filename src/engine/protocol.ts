@@ -1,4 +1,4 @@
-// Сообщения между хостом очереди и воркером ffmpeg.
+// Messages between the queue host and the ffmpeg worker.
 
 export interface ConvertTask {
   kind: "convert";
@@ -33,7 +33,7 @@ export type ToWorker = {
   type: "run";
   task: EngineTask;
   input: ArrayBuffer;
-  /** Заранее скомпилированный модуль: экземпляр из него создаётся за ~20 мс. */
+  /** Precompiled module: an instance is created from it in ~20 ms. */
   module?: WebAssembly.Module;
   coreUrl: string;
   wasmUrl: string;

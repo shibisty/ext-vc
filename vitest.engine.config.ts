@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Интеграционные тесты на настоящем ffmpeg.wasm (@ffmpeg/core-st) под Node.
+// Integration tests on the real ffmpeg.wasm (@ffmpeg/core-st) under Node.
 export default defineConfig({
   test: {
     include: ["tests/engine/**/*.test.ts"],

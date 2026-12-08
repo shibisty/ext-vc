@@ -1,28 +1,38 @@
-// Панель: и попап, и боковая панель (Chrome side panel / Firefox sidebar).
-// Своего состояния очереди не держит — всё приходит от хоста; файлы кладёт
-// прямо в IndexedDB, хосту отправляет только метаданные.
+// The panel: both the popup and the side panel (Chrome side panel / Firefox sidebar).
+// Keeps no queue state of its own — everything comes from the host; it writes files
+// straight to IndexedDB and sends only metadata to the host.
 
 import "./panel.css";
+import { applyA11y, announce, isOnboarded, loadA11y } from "./a11y";
 import { ext, IS_FIREFOX, errorMessage } from "../shared/api";
-import { applyI18n, resolveLang, t, type Lang } from "../shared/i18n";
+import { LANGS, applyI18n, languageName, loadLang, resolveLang, t, type Lang } from "../shared/i18n";
 import { isHostEvent, type QueueState } from "../shared/messages";
 import { loadSettings } from "../shared/settings";
 import { blobKey, QueueDb } from "../shared/db";
 import { sanitizeFolder, uuid } from "../shared/format";
 import type { CustomPreset, Job, JobConfig, Settings, SourceMeta } from "../shared/types";
-import { overallProgress } from "../host/queue-ops";
+import { createJob, overallProgress } from "../host/queue-ops";
 import { probeFile, captureFrame } from "./probe";
 import { QueueView, type ViewContext } from "./queue-view";
 import { PresetsScreen } from "./presets-screen";
 import { sendToHost } from "./host-client";
+import { A11yDialog } from "./a11y-dialog";
+import { Tour, type TourStep } from "./tour";
+
+// Accessibility settings go on <html> before anything renders — no flash of the default look.
+applyA11y(loadA11y());
 
 const LARGE_FILE_WARN_BYTES = 400 * 1024 * 1024;
 const OVERALL_SEGMENTS = 24;
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const isSidePanel = new URLSearchParams(location.search).get("mode") === "sidepanel";
+const params = new URLSearchParams(location.search);
+const isSidePanel = params.get("mode") === "sidepanel";
+/** Opened as a regular tab: the welcome page after installation, or ?mode=tab. */
+const isPage = params.has("welcome") || params.get("mode") === "tab";
 document.body.classList.toggle("side-panel-mode", isSidePanel);
+document.body.classList.toggle("page-mode", isPage);
 document.body.classList.toggle("is-firefox", IS_FIREFOX);
 
 let settings: Settings;
@@ -38,13 +48,13 @@ function log(line: string): void {
   logEl.scrollTop = logEl.scrollHeight;
 }
 
-// ---------------------------------------------------------------- экраны
+// ---------------------------------------------------------------- screens
 const screens = { main: byId("mainScreen"), settings: byId("settingsScreen"), presets: byId("presetsScreen") };
 function showScreen(name: keyof typeof screens): void {
   for (const [key, el] of Object.entries(screens)) el.classList.toggle("hidden", key !== name);
 }
 
-// ---------------------------------------------------------------- тема и язык
+// ---------------------------------------------------------------- theme and language
 function applyTheme(mode: Settings["theme"]): void {
   const light = mode === "light" || (mode === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
   document.documentElement.dataset.theme = light ? "light" : "dark";
@@ -55,6 +65,34 @@ async function saveSetting<K extends keyof Settings>(key: K, value: Settings[K])
   await ext.storage.local.set({ [key]: value });
 }
 
+/** "Auto" + every interface language under its own name, sorted alphabetically. */
+function fillLanguages(select: HTMLSelectElement): void {
+  const auto = Object.assign(document.createElement("option"), { value: "auto", textContent: t(lang, "languageAuto") });
+  const options = [...LANGS]
+    .map((code) => ({ code, name: languageName(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"))
+    .map(({ code, name }) => {
+      const o = Object.assign(document.createElement("option"), { value: code, textContent: name });
+      o.lang = code.replace("_", "-");
+      return o;
+    });
+  select.replaceChildren(auto, ...options);
+  select.value = settings.language;
+}
+
+/** Changes the interface language everywhere in this page (the host picks it up on its next job). */
+async function setLanguage(value: string): Promise<void> {
+  await saveSetting("language", value as Settings["language"]);
+  lang = await loadLang(resolveLang(settings.language));
+  refreshTexts();
+}
+
+async function setTheme(value: string): Promise<void> {
+  await saveSetting("theme", value as Settings["theme"]);
+  applyTheme(settings.theme);
+  byId<HTMLSelectElement>("themeSelect").value = settings.theme;
+}
+
 function initSettingsScreen(): void {
   const languageSelect = byId<HTMLSelectElement>("languageSelect");
   const themeSelect = byId<HTMLSelectElement>("themeSelect");
@@ -62,21 +100,14 @@ function initSettingsScreen(): void {
   const askEachTime = byId<HTMLInputElement>("askEachTimeCheck");
   const framesAsZip = byId<HTMLInputElement>("framesAsZipCheck");
 
-  languageSelect.value = settings.language;
+  fillLanguages(languageSelect);
   themeSelect.value = settings.theme;
   folderInput.value = settings.downloadFolder;
   askEachTime.checked = settings.askEachTime;
   framesAsZip.checked = settings.framesAsZip;
 
-  languageSelect.addEventListener("change", async () => {
-    await saveSetting("language", languageSelect.value as Settings["language"]);
-    lang = resolveLang(settings.language);
-    refreshTexts();
-  });
-  themeSelect.addEventListener("change", async () => {
-    await saveSetting("theme", themeSelect.value as Settings["theme"]);
-    applyTheme(settings.theme);
-  });
+  languageSelect.addEventListener("change", () => void setLanguage(languageSelect.value));
+  themeSelect.addEventListener("change", () => void setTheme(themeSelect.value));
   folderInput.addEventListener("change", async () => {
     folderInput.value = sanitizeFolder(folderInput.value);
     await saveSetting("downloadFolder", folderInput.value);
@@ -86,18 +117,18 @@ function initSettingsScreen(): void {
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => applyTheme(settings.theme));
 }
 
-// ---------------------------------------------------------------- боковая панель
+// ---------------------------------------------------------------- side panel
 function initSidePanelButtons(): void {
   const openBtn = byId("openSidePanelBtn");
   const pinBtn = byId("pinSidePanelBtn");
   openBtn.classList.toggle("hidden", isSidePanel);
-  // В Firefox нет аналога setPanelBehavior — «закрепить» там не имеет смысла.
+  // Firefox has no equivalent of setPanelBehavior, so "pin" makes no sense there.
   pinBtn.classList.toggle("hidden", IS_FIREFOX);
   pinBtn.classList.toggle("active", settings.openSidePanelOnClick);
 
   openBtn.addEventListener("click", async () => {
     try {
-      // Константа сборки: ветка другого браузера вырезается Rollup'ом.
+      // Build-time constant: Rollup strips the other browser's branch.
       if (import.meta.env.MODE === "firefox") {
         await (ext as unknown as { sidebarAction: { open(): Promise<void> } }).sidebarAction.open();
       } else {
@@ -106,7 +137,7 @@ function initSidePanelButtons(): void {
       }
       if (!isSidePanel) window.close();
     } catch (e) {
-      log(t(lang, "sidePanelFailed", errorMessage(e)));
+      log(t(lang, "sidePanelFailed", { error: errorMessage(e) }));
     }
   });
   pinBtn.addEventListener("click", async () => {
@@ -115,7 +146,7 @@ function initSidePanelButtons(): void {
   });
 }
 
-// ---------------------------------------------------------------- приём файлов
+// ---------------------------------------------------------------- file intake
 const uploadingList = byId<HTMLUListElement>("uploadingList");
 
 function defaultConfig(meta: SourceMeta, probe: Awaited<ReturnType<typeof probeFile>>): JobConfig {
@@ -158,13 +189,13 @@ async function addFiles(files: File[]): Promise<void> {
         videoHeight: probe.height,
         isAudio: probe.isAudio,
       };
-      // Сначала байты в IndexedDB, потом задача хосту — хост никогда не видит
-      // задачу без файла (раньше был промежуточный статус «докачивается»).
+      // Bytes go to IndexedDB first, then the job to the host — the host never sees
+      // a job without its file (there used to be an intermediate "uploading" status).
       await db.putBlob(blobKey("src", meta.id), file);
       localFiles.set(meta.id, file);
       await sendToHost({ type: "addJob", meta, config: defaultConfig(meta, probe) });
     } catch (e) {
-      log(t(lang, "addFailed", file.name, errorMessage(e)));
+      log(t(lang, "addFailed", { name: file.name, error: errorMessage(e) }));
       byId<HTMLDetailsElement>("logDetails").open = true;
     } finally {
       placeholder.remove();
@@ -204,7 +235,7 @@ function initDropZone(): void {
   });
 }
 
-// ---------------------------------------------------------------- очередь
+// ---------------------------------------------------------------- queue
 const overallSection = byId("overallSection");
 const overallMeter = byId("overallMeter");
 for (let i = 0; i < OVERALL_SEGMENTS; i++) {
@@ -220,6 +251,7 @@ function updateOverall(): void {
   const on = Math.round(fraction * OVERALL_SEGMENTS);
   [...overallMeter.children].forEach((s, i) => s.classList.toggle("on", i < on));
   byId("overallPercent").textContent = `${Math.round(fraction * 100)}%`;
+  overallMeter.setAttribute("aria-valuenow", String(Math.round(fraction * 100)));
 }
 
 async function downloadResult(job: Job): Promise<void> {
@@ -276,11 +308,25 @@ function renderQueue(): void {
 
 function refreshTexts(): void {
   applyI18n(lang);
+  fillLanguages(byId<HTMLSelectElement>("languageSelect"));
   view.setContext(viewContext());
   renderQueue();
+  a11yDialog?.relabel();
+}
+
+/** Tells screen readers about files that just finished or failed. */
+function announceChanges(prev: Job[], next: Job[]): void {
+  const before = new Map(prev.map((j) => [j.id, j.status]));
+  for (const job of next) {
+    const was = before.get(job.id);
+    if (!was || was === job.status) continue;
+    if (job.status === "done") announce(t(lang, "srDone", { name: job.name }));
+    else if (job.status === "error") announce(t(lang, "srError", { name: job.name }));
+  }
 }
 
 function applyState(state: QueueState): void {
+  announceChanges(queue, state.queue);
   queue = state.queue;
   paused = state.paused;
   renderQueue();
@@ -300,10 +346,85 @@ function initToolbar(): void {
   byId("clearDoneBtn").addEventListener("click", () => void sendToHost({ type: "clearDone" }));
 }
 
-// ---------------------------------------------------------------- инициализация
+// ---------------------------------------------------------------- accessibility dialog and tour
+let a11yDialog: A11yDialog | null = null;
+
+/** A sample file card shown by the tour when the queue is still empty. */
+function sampleJob(): Job {
+  const job = createJob(
+    { id: "tour-sample", name: "example.mp4", sizeBytes: 48_300_000, duration: 95, videoWidth: 1920, videoHeight: 1080, isAudio: false },
+    {
+      kind: "convert", format: "mp4", presetId: "web", customPresetId: null, custom: {}, trim: { start: 0, end: 95 },
+      crop: null, frameInterval: 2, frameFormat: "png", thumbTime: 0, thumbDataUrl: null,
+    },
+    Date.now(),
+  );
+  return job;
+}
+
+const tour = new Tour({
+  getLang: () => lang,
+  prepare() {
+    a11yDialog?.close();
+    showScreen("main");
+    const cleanups: (() => void)[] = [];
+    if (!queue.length) {
+      const list = Object.assign(document.createElement("ul"), { id: "tourSample", className: "queue-list" });
+      list.append(view.renderSample(sampleJob()));
+      byId("queueList").before(list);
+      byId("queueEmptyHint").classList.add("tour-hide");
+      cleanups.push(() => list.remove(), () => byId("queueEmptyHint").classList.remove("tour-hide"));
+    }
+    const convert = byId("convertAllBtn");
+    convert.classList.add("tour-temp");
+    cleanups.push(() => convert.classList.remove("tour-temp"));
+    return () => cleanups.forEach((c) => c());
+  },
+  steps(): TourStep[] {
+    const card = "#tourSample > li, #queueList > li";
+    const openConfig = () => document.querySelector(card)?.querySelector(".qi-config")?.classList.remove("hidden");
+    return [
+      { id: "drop", target: "#dropZone", title: "tour_drop_t", text: "tour_drop" },
+      { id: "card", target: card, title: "tour_card_t", text: "tour_card" },
+      { id: "format", target: `:is(${card}) .qi-format-preset`, title: "tour_format_t", text: "tour_format", before: openConfig },
+      { id: "config", target: `:is(${card}) .qi-toggle-config`, title: "tour_config_t", text: "tour_config" },
+      { id: "convert", target: "#convertAllBtn", title: "tour_convert_t", text: "tour_convert" },
+      { id: "presets", target: "#headerPresetsBtn", title: "tour_presets_t", text: "tour_presets" },
+      { id: "sidepanel", target: "#openSidePanelBtn", title: "tour_sidepanel_t", text: "tour_sidepanel" },
+      { id: "a11y", target: "#a11yBtn", title: "tour_a11y_t", text: "tour_a11y" },
+      { id: "settings", target: "#settingsBtn", title: "tour_settings_t", text: "tour_settings" },
+      { id: "help", target: "#tourBtn", title: "tour_help_t", text: "tour_help" },
+      { id: "log", target: "#logDetails", title: "tour_log_t", text: "tour_log" },
+    ];
+  },
+});
+
+function initA11yAndTour(): void {
+  a11yDialog = new A11yDialog({
+    getLang: () => lang,
+    fillLanguages,
+    getLanguageSetting: () => settings.language,
+    setLanguage,
+    getTheme: () => settings.theme,
+    setTheme,
+    startTour: () => tour.start(),
+  });
+  byId("a11yBtn").addEventListener("click", () => a11yDialog!.open());
+  byId("settingsA11yBtn").addEventListener("click", () => a11yDialog!.open());
+  byId("tourBtn").addEventListener("click", () => tour.start());
+  byId("settingsTourBtn").addEventListener("click", () => tour.start());
+
+  // First start after installation: background opens panel.html?welcome in a tab.
+  if (params.has("welcome")) {
+    history.replaceState(null, "", location.pathname + (params.get("mode") ? `?mode=${params.get("mode")}` : ""));
+    if (!isOnboarded()) a11yDialog.open(true);
+  }
+}
+
+// ---------------------------------------------------------------- initialization
 async function init(): Promise<void> {
   settings = await loadSettings(ext.storage.local);
-  lang = resolveLang(settings.language);
+  lang = await loadLang(resolveLang(settings.language));
   applyTheme(settings.theme);
   applyI18n(lang);
   view.setContext(viewContext());
@@ -312,6 +433,7 @@ async function init(): Promise<void> {
   initSidePanelButtons();
   initDropZone();
   initToolbar();
+  initA11yAndTour();
 
   byId("settingsBtn").addEventListener("click", () => showScreen("settings"));
   byId("backBtn").addEventListener("click", () => showScreen("main"));
@@ -350,7 +472,7 @@ async function init(): Promise<void> {
         log(t(lang, "engineReady"));
         break;
       case "error":
-        log(t(lang, "errorPrefix", msg.message));
+        log(t(lang, "errorPrefix", { error: msg.message }));
         byId<HTMLDetailsElement>("logDetails").open = true;
         break;
     }
@@ -363,7 +485,7 @@ async function init(): Promise<void> {
     if (state.engineReady) log(t(lang, "engineReady"));
     applyState(state);
   } catch (e) {
-    log(t(lang, "errorPrefix", errorMessage(e)));
+    log(t(lang, "errorPrefix", { error: errorMessage(e) }));
   }
 }
 

@@ -1,7 +1,7 @@
-// Classic Worker (не module): @ffmpeg/core-st 0.11 — UMD-скрипт, грузится
-// через importScripts(). Один воркер = одна задача: хост создаёт его под
-// задачу и убивает после, поэтому память WASM (которая не умеет сжиматься)
-// освобождается целиком, а отмена — это просто terminate().
+// Classic Worker (not a module): @ffmpeg/core-st 0.11 is a UMD script loaded
+// via importScripts(). One worker = one job: the host creates it for the
+// job and kills it afterwards, so the WASM memory (which can't shrink)
+// is freed entirely, and cancelling is just terminate().
 
 import type { CoreOptions, CreateFFmpegCore } from "./core-types";
 import type { FromWorker, ToWorker } from "./protocol";
@@ -12,7 +12,7 @@ declare const self: DedicatedWorkerGlobalScope & { createFFmpegCore?: CreateFFmp
 
 const post = (msg: FromWorker, transfer: Transferable[] = []) => self.postMessage(msg, transfer);
 
-// prompt/confirm/alert в воркере не существуют; если Emscripten их вызовет — не падаем.
+// prompt/confirm/alert don't exist in a worker; if Emscripten calls them, don't crash.
 Object.assign(self, { prompt: () => "y", confirm: () => true, alert: () => {} });
 
 self.onmessage = async (event: MessageEvent<ToWorker>) => {
@@ -26,8 +26,8 @@ self.onmessage = async (event: MessageEvent<ToWorker>) => {
   const onLine = (line: string) => {
     const p = tracker.feed(line);
     if (p !== null) {
-      // Строки «frame=… time=…» идут десятками в секунду — в журнал отправляем
-      // только последнюю, а прогресс не чаще 4 раз в секунду.
+      // "frame=… time=…" lines arrive dozens of times per second — only the last one
+      // goes to the log, and progress is sent at most 4 times per second.
       lastStats = line;
       const now = Date.now();
       if (now - lastProgressAt > 250) {

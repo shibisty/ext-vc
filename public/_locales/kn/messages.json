@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ffmpeg.wasm ನಿಂದ ವೀಡಿಯೊ, ಆಡಿಯೊ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಪರಿವರ್ತಿಸಿ: ಸರತಿ, ಪ್ರೀಸೆಟ್‌ಗಳು, ಟ್ರಿಮ್, ಕ್ರಾಪ್, ಸ್ಟೋರಿಬೋರ್ಡ್. ಏನೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

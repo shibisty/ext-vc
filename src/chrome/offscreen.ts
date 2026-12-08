@@ -1,5 +1,5 @@
-// Offscreen-документ (Chrome): здесь живёт очередь. Сам ffmpeg крутится в
-// отдельном Worker на каждую задачу, поэтому документ всегда отзывчив.
+// Offscreen document (Chrome): the queue lives here. ffmpeg itself runs in
+// a separate Worker per job, so the document always stays responsive.
 
 import { QueueHost, type HostPlatform } from "../host/queue-host";
 import { QueueDb } from "../shared/db";
@@ -14,7 +14,7 @@ const toBackground = <T>(msg: BackgroundRequest) => chrome.runtime.sendMessage<B
 const platform: HostPlatform = {
   broadcast(event) {
     chrome.runtime.sendMessage(event).catch(() => {
-      /* ни одной открытой панели — это нормально */
+      /* no panels are open — that's fine */
     });
   },
   setBadge(text, color) {
@@ -34,7 +34,7 @@ const platform: HostPlatform = {
 async function main() {
   const db = await QueueDb.open();
   const host = new QueueHost({ db, engine: createEngine(), platform });
-  // Слушатель регистрируется до init(), но ответы ждут восстановления очереди.
+  // The listener is registered before init(), but replies wait for the queue to be restored.
   const ready = host.init();
   listen(chrome.runtime, isHostRequest, async (msg) => {
     await ready;

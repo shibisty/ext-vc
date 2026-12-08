@@ -1,5 +1,5 @@
-// Минимальный ZIP-писатель (метод store, без сжатия) — кадры PNG/JPG уже сжаты,
-// так что сжатие тут ничего не даёт. Результат — обычный валидный .zip.
+// Minimal ZIP writer (store method, no compression) — PNG/JPG frames are already compressed,
+// so compression gains nothing here. The result is a regular valid .zip.
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -41,7 +41,7 @@ export function buildZip(files: ZipEntry[], now = new Date()): Uint8Array<ArrayB
     const lv = new DataView(local.buffer);
     lv.setUint32(0, 0x04034b50, true);
     lv.setUint16(4, 20, true);
-    lv.setUint16(6, 0x0800, true); // бит 11: имена в UTF-8
+    lv.setUint16(6, 0x0800, true); // bit 11: UTF-8 names
     lv.setUint16(8, 0, true); // store
     lv.setUint16(10, dosTime, true);
     lv.setUint16(12, dosDate, true);

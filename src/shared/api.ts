@@ -1,5 +1,5 @@
-// Единая точка доступа к API расширений. В Firefox промисы возвращает
-// только `browser.*` (у `chrome.*` там колбэки), в Chrome MV3 — `chrome.*`.
+// Single access point for the extension APIs. In Firefox only `browser.*`
+// returns promises (`chrome.*` uses callbacks there); in Chrome MV3 it's `chrome.*`.
 
 declare const browser: typeof chrome | undefined;
 

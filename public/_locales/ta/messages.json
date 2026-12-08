@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ffmpeg.wasm மூலம் வீடியோ, ஆடியோவை உலாவியில் மாற்றுங்கள்: வரிசை, முன்னமைவுகள், டிரிம், கிராப், ஸ்டோரிபோர்டு. எதுவும் பதிவேற்றப்படாது.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

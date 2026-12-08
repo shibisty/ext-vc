@@ -1,7 +1,7 @@
-// Перетаскиваемая рамка кропа поверх превью-кадра. Координаты — в пикселях
-// исходного видео. Возвращает функцию очистки (ResizeObserver и слушатели),
-// которую QueueView вызывает при удалении карточки — раньше слушатели
-// resize копились на window при каждой перерисовке.
+// Draggable crop box over the preview frame. Coordinates are in source-video
+// pixels. Returns a cleanup function (ResizeObserver and listeners) that
+// QueueView calls when the card is removed — previously resize listeners
+// piled up on window with every re-render.
 
 import type { Crop } from "../shared/types";
 
@@ -10,7 +10,7 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 
 export type DragMode = "move" | "nw" | "ne" | "sw" | "se";
 
-/** Чистая геометрия перетаскивания (покрыта тестами). */
+/** Pure drag geometry (covered by tests). */
 export function dragCrop(start: Crop, mode: DragMode, dx: number, dy: number, W: number, H: number): Crop {
   let { x, y, w, h } = start;
   if (mode === "move") {
@@ -95,6 +95,22 @@ export function wireCropBox(o: CropBoxOptions): () => void {
     };
     o.box.addEventListener("pointerdown", onBoxDown);
     cleanups.push(() => o.box.removeEventListener("pointerdown", onBoxDown));
+
+    // Keyboard: arrows move the frame, Shift + arrows resize it (from the bottom-right corner).
+    // A step is 2% of the frame size (at least 2 px), so it works the same on any resolution.
+    const onKey = (e: KeyboardEvent) => {
+      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      const start = o.getCrop();
+      if (!dir || !start || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      const step = Math.max(2, Math.round(Math.max(o.width, o.height) * 0.02));
+      const next = dragCrop(start, e.shiftKey ? "se" : "move", dir[0]! * step, dir[1]! * step, o.width, o.height);
+      o.onChange?.(next);
+      o.onCommit?.(next);
+      draw();
+    };
+    o.box.addEventListener("keydown", onKey);
+    cleanups.push(() => o.box.removeEventListener("keydown", onKey));
   }
 
   return () => cleanups.forEach((c) => c());

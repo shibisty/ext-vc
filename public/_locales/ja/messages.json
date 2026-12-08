@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ffmpeg.wasm で動画や音声をブラウザ内で変換。キュー、プリセット、トリミング、切り抜き、絵コンテに対応。ファイルのアップロードは一切ありません。",
+    "description": "Store short description, at most 132 characters."
+  }
+}

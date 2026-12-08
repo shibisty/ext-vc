@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Konversi video dan audio langsung di browser dengan ffmpeg.wasm: antrean, preset, potong, crop, storyboard. Tanpa unggah.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

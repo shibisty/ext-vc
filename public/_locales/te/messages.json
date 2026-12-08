@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ffmpeg.wasmతో వీడియో, ఆడియోను బ్రౌజర్‌లోనే మార్చండి: క్యూ, ప్రీసెట్‌లు, ట్రిమ్, క్రాప్, స్టోరీబోర్డ్. ఏదీ అప్‌లోడ్ కాదు.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

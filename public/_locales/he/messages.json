@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "המרת וידאו ואודיו ישירות בדפדפן עם ffmpeg.wasm: תור, תבניות, קיצור, חיתוך, לוח תמונות. שום דבר לא מועלה.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

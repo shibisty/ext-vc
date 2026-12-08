@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Konvertujte video a zvuk priamo v prehliadači pomocou ffmpeg.wasm: front, predvoľby, strih, orez, storyboard. Nič sa neodosiela.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Μετατρέψτε βίντεο και ήχο στο πρόγραμμα περιήγησης με ffmpeg.wasm: ουρά, προρυθμίσεις, αποκοπή, περικοπή, καρέ. Χωρίς μεταφόρτωση.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

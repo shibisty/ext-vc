@@ -1,6 +1,6 @@
-// Пресеты, форматы и сборка аргументов ffmpeg. Чистые функции без браузерных
-// API — общие для панели (UI), хоста очереди и воркера; покрыты unit-тестами и
-// интеграционными тестами на настоящем ffmpeg.wasm (tests/engine).
+// Presets, formats and ffmpeg argument building. Pure functions with no browser
+// APIs — shared by the panel (UI), the queue host and the worker; covered by unit tests and
+// integration tests on real ffmpeg.wasm (tests/engine).
 
 import type { AudioFormat, CustomParams, Crop, FrameFormat, OutputFormat, PresetId, Trim, VideoFormat } from "./types";
 
@@ -18,7 +18,7 @@ export interface Preset {
   speed?: string;
 }
 
-// Подписи и описания пресетов — в i18n (ключи preset_<id> и preset_<id>_desc).
+// Preset labels and descriptions live in i18n (keys preset_<id> and preset_<id>_desc).
 export const PRESETS: Record<PresetId, Preset> = {
   web: { id: "web", format: "mp4", maxWidth: 1920, maxHeight: 1080, crf: 23, audioBitrate: "160k", speed: "veryfast" },
   nokia: {
@@ -52,7 +52,7 @@ export interface FormatInfo<F extends string = string> {
   id: F;
   label: string;
   mime: string;
-  /** Расширение выходного файла, если отличается от id. */
+  /** Output file extension, if it differs from the id. */
   ext?: string;
 }
 
@@ -72,8 +72,8 @@ export const AUDIO_FORMATS: FormatInfo<AudioFormat>[] = [
   { id: "mp3", label: "MP3", mime: "audio/mpeg" },
   { id: "wav", label: "WAV", mime: "audio/wav" },
   { id: "ogg", label: "OGG (Opus)", mime: "audio/ogg" },
-  // Раньше писался «голый» ADTS-поток с расширением .aac при подписи «M4A» —
-  // теперь это действительно M4A-контейнер, его понимают все плееры.
+  // Previously this wrote a "bare" ADTS stream with a .aac extension under an "M4A" label —
+  // now it's a real M4A container that every player understands.
   { id: "aac", label: "AAC (M4A)", mime: "audio/mp4", ext: "m4a" },
   { id: "flac", label: "FLAC", mime: "audio/flac" },
   { id: "wma", label: "WMA", mime: "audio/x-ms-wma" },
@@ -97,7 +97,7 @@ export function extForFormat(format: string): string {
   return ALL_FORMATS.find((f) => f.id === format)?.ext ?? format;
 }
 
-/** Кодеки, которым нужны чётные размеры кадра и yuv420p для совместимости с плеерами. */
+/** Codecs that need even frame dimensions and yuv420p for player compatibility. */
 const YUV420_CODECS = new Set(["libx264", "libvpx-vp9", "mpeg4"]);
 
 export interface ArgsInput {
@@ -106,7 +106,7 @@ export interface ArgsInput {
   custom?: CustomParams;
   trim?: Trim | null;
   crop?: Crop | null;
-  /** Длительность исходника, сек — чтобы «до конца» не превращалось в -t floor(duration). */
+  /** Source duration, seconds — so that "to the end" doesn't turn into -t floor(duration). */
   duration?: number;
   videoWidth?: number;
   videoHeight?: number;
@@ -120,8 +120,8 @@ function trimArgs(trim: Trim | null | undefined, duration: number | undefined): 
   if (!trim) return { before, after };
   const start = Math.max(0, trim.start || 0);
   if (start > 0) before.push("-ss", String(start));
-  // Ползунок «до» целочисленный и по умолчанию стоит на floor(duration):
-  // это означает «до конца», а не «отрезать хвост меньше секунды».
+  // The "to" slider is integer and defaults to floor(duration):
+  // that means "to the end", not "cut off a sub-second tail".
   const toEnd = !trim.end || (duration ? trim.end >= Math.floor(duration) : false);
   if (!toEnd && trim.end > start) after.push("-t", String(trim.end - start));
   return { before, after };
@@ -147,8 +147,8 @@ function parseResolution(res: string | undefined): [number, number] | null {
 const has = <T>(v: T | undefined | null | ""): v is T => v !== undefined && v !== null && v !== "";
 
 /**
- * Собирает аргументы ffmpeg по формату/пресету/тонкой настройке/обрезке/кропу.
- * Порядок приоритета параметров: тонкая настройка → пресет → умолчания.
+ * Builds ffmpeg arguments from format/preset/fine-tuning/trim/crop.
+ * Parameter priority: fine-tuning → preset → defaults.
  */
 export function buildFfmpegArgs(job: ArgsInput): string[] {
   const { format } = job;
@@ -176,12 +176,12 @@ export function buildFfmpegArgs(job: ArgsInput): string[] {
     return args;
   }
 
-  // ---------- видео ----------
+  // ---------- video ----------
   const vf: string[] = [];
   const crop = cropFilter(job.crop, job.videoWidth, job.videoHeight);
   if (crop) vf.push(crop);
 
-  // Разрешение из «тонкой настройки» важнее пресета (раньше для пресетов оно молча игнорировалось).
+  // Resolution from "fine-tuning" takes precedence over the preset (it used to be silently ignored for presets).
   const box = parseResolution(custom.resolution);
   if (box) {
     vf.push(`scale=${box[0]}:${box[1]}:force_original_aspect_ratio=decrease`);
@@ -194,7 +194,7 @@ export function buildFfmpegArgs(job: ArgsInput): string[] {
   if (format === "gif") {
     if (!box) vf.push("scale='min(480,iw)':-2:flags=lanczos");
     vf.push(`fps=${fps || 12}`);
-    // Своя палитра на ролик вместо стандартной 256-цветной — заметно чище картинка.
+    // A per-clip palette instead of the standard 256-color one — a noticeably cleaner image.
     vf.push("split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=4");
     args.push("-vf", vf.join(","), "-loop", "0", job.outputName);
     return args;
@@ -215,8 +215,8 @@ export function buildFfmpegArgs(job: ArgsInput): string[] {
   const vcodec = videoCodec[format] ?? "libx264";
 
   if (YUV420_CODECS.has(vcodec)) {
-    // Нечётная ширина/высота (после кропа или пропорционального scale) ломает
-    // yuv420p — подрезаем до чётных. Если размеры уже чётные, фильтр пустой.
+    // Odd width/height (after crop or proportional scale) breaks
+    // yuv420p — trim to even values. If the dimensions are already even, the filter is empty.
     vf.push("scale=trunc(iw/2)*2:trunc(ih/2)*2");
   }
 
@@ -229,7 +229,7 @@ export function buildFfmpegArgs(job: ArgsInput): string[] {
     if (videoBitrate) args.push("-b:v", videoBitrate);
     else args.push("-crf", String(custom.crf ?? preset.crf ?? 23));
   } else if (vcodec === "libvpx-vp9") {
-    // Однопоточный wasm: без realtime/cpu-used VP9 кодируется ~15× медленнее.
+    // Single-threaded wasm: without realtime/cpu-used, VP9 encodes ~15× slower.
     args.push("-deadline", "realtime", "-cpu-used", "8");
     if (videoBitrate) args.push("-b:v", videoBitrate);
     else args.push("-crf", String(custom.crf ?? 32), "-b:v", "0");

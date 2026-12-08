@@ -1,5 +1,5 @@
-// Единый селект «формат / пресет» у задачи: значения вида preset:web,
-// custom:<id>, format:mp4, frames:png. Чистые функции — покрыты тестами.
+// The job's single "format / preset" select: values like preset:web,
+// custom:<id>, format:mp4, frames:png. Pure functions, covered by tests.
 
 import type { CustomPreset, Job, JobConfig } from "../shared/types";
 import { AUDIO_FORMATS, PRESETS, PRESET_ORDER, VIDEO_FORMATS } from "../shared/presets";
@@ -14,7 +14,7 @@ export function selectionValue(item: Selectable): string {
   return `format:${item.format}`;
 }
 
-/** Что поменять в настройках задачи при выборе значения в селекте. */
+/** What to change in the job settings when a select value is chosen. */
 export function patchForSelection(value: string, item: Pick<JobConfig, "custom">, customPresets: CustomPreset[]): Partial<JobConfig> {
   const idx = value.indexOf(":");
   const kind = value.slice(0, idx);
@@ -46,7 +46,7 @@ export interface OptionGroup {
   options: { value: string; label: string }[];
 }
 
-/** Группы опций селекта «формат / пресет» (данные; в DOM их кладёт fillSelect). */
+/** Option groups for the "format / preset" select (data; fillSelect puts them into the DOM). */
 export function formatOptions(lang: Lang, item: Pick<Job, "isAudio">, customPresets: CustomPreset[]): OptionGroup[] {
   const groups: OptionGroup[] = [];
   if (!item.isAudio) {
@@ -76,7 +76,7 @@ export function formatOptions(lang: Lang, item: Pick<Job, "isAudio">, customPres
   return groups;
 }
 
-/** Заполняет select без innerHTML (тексты пользователя — только через textContent). */
+/** Fills a select without innerHTML (user text goes through textContent only). */
 export function fillSelect(select: HTMLSelectElement, groups: OptionGroup[] | OptionGroup["options"]): void {
   const doc = select.ownerDocument;
   const option = (o: { value: string; label: string }) => {

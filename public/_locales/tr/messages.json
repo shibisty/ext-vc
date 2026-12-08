@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Video ve sesi ffmpeg.wasm ile doğrudan tarayıcıda dönüştürün: kuyruk, ön ayarlar, kesme, kırpma, kare dizisi. Hiçbir şey yüklenmez.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

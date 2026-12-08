@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Teisenda videot ja heli brauseris ffmpeg.wasm-iga: järjekord, eelseadistused, lõikamine, kärpimine, kaadrid. Midagi ei laadita üles.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

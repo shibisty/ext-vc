@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Konwertuj wideo i audio w przeglądarce z ffmpeg.wasm: kolejka, presety, przycinanie, kadrowanie, storyboard. Bez wysyłania plików.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

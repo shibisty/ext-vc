@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ቪዲዮና ድምፅን በአሳሽዎ ውስጥ በffmpeg.wasm ይቀይሩ፦ ወረፋ፣ ቅድመ-ቅንብሮች፣ መቁረጥ፣ መከርከም፣ የፍሬም ሰሌዳ። ምንም ነገር አይሰቀልም።",
+    "description": "Store short description, at most 132 characters."
+  }
+}

@@ -4,7 +4,7 @@ import { QueueDb, blobKey } from "../../src/shared/db";
 import { job } from "./helpers";
 
 describe("QueueDb", () => {
-  it("задачи, blob'ы и kv; deleteJob удаляет и файлы задачи", async () => {
+  it("jobs, blobs and kv; deleteJob also deletes the job's files", async () => {
     const db = await QueueDb.open(new IDBFactory());
     await db.putJobs([job("a"), job("b")]);
     await db.putBlob(blobKey("src", "a"), new Blob([new Uint8Array([1, 2, 3])]));

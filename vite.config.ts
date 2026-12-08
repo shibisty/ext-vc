@@ -2,6 +2,8 @@ import { defineConfig, type Plugin } from "vite";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { buildManifest, type Target } from "./src/manifest";
+// @ts-expect-error — plain .mjs helper without types
+import { checkStoreLocales } from "./scripts/store-locales.mjs";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
@@ -18,6 +20,17 @@ function manifestPlugin(target: Target): Plugin {
   };
 }
 
+/** public/_locales must match the dictionaries — otherwise a store would show a stale description. */
+function checkStoreLocalesPlugin(): Plugin {
+  return {
+    name: "check-store-locales",
+    buildStart() {
+      const problems = checkStoreLocales() as string[];
+      if (problems.length) this.error(`${problems.slice(0, 5).join("; ")}${problems.length > 5 ? " …" : ""} → run: npm run locales`);
+    },
+  };
+}
+
 function checkCorePlugin(): Plugin {
   return {
     name: "check-ffmpeg-core",
@@ -25,7 +38,7 @@ function checkCorePlugin(): Plugin {
       try {
         readFileSync(resolve(__dirname, "public/lib/ffmpeg/ffmpeg-core.wasm"), { flag: "r" });
       } catch {
-        this.warn("public/lib/ffmpeg/ffmpeg-core.* не найдены — выполните `npm install` (скрипт postinstall их скопирует).");
+        this.warn("public/lib/ffmpeg/ffmpeg-core.* not found — run `npm install` (the postinstall script copies them).");
       }
     },
   };
@@ -54,15 +67,15 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input,
         output: {
-          // Service worker должен лежать в корне под фиксированным именем.
+          // The service worker must sit at the root under a fixed name.
           entryFileNames: (chunk) => (chunk.name === "background" && target === "chrome" ? "background.js" : "assets/[name]-[hash].js"),
         },
       },
     },
     worker: {
-      // ffmpeg-core 0.11 — UMD-скрипт, грузится importScripts(): нужен classic-воркер.
+      // ffmpeg-core 0.11 is a UMD script loaded via importScripts(): a classic worker is required.
       format: "iife",
     },
-    plugins: [manifestPlugin(target), checkCorePlugin()],
+    plugins: [manifestPlugin(target), checkStoreLocalesPlugin(), checkCorePlugin()],
   };
 });

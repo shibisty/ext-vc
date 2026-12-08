@@ -30,15 +30,16 @@ html[data-theme="light"] {
 
 body {
   margin: 0;
-  width: 380px;
+  /* The popup widens with the text size (browsers cap popups at ~800px). */
+  width: min(calc(380px * var(--fs, 1)), 760px);
   min-width: 320px;
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: calc(13px * var(--fs, 1));
 }
 
-/* Боковая панель — используем всю доступную ширину/высоту */
+/* Side panel — use all available width/height */
 body.side-panel-mode {
   width: 100%;
   min-height: 100vh;
@@ -52,7 +53,7 @@ body.side-panel-mode {
   margin: 0 auto;
 }
 
-#mainScreen, #settingsScreen {
+#mainScreen, #settingsScreen, #presetsScreen {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -85,19 +86,19 @@ body.side-panel-mode {
 @media (prefers-reduced-motion: reduce) { .mark-bar { animation: none; } }
 
 .head-text { flex: 1; min-width: 0; }
-.eyebrow { margin: 0 0 2px; font-family: var(--mono); font-size: 9px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
-.head h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.eyebrow { margin: 0 0 2px; font-family: var(--mono); font-size: calc(9px * var(--fs, 1)); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.head h1 { margin: 0; font-size: calc(17px * var(--fs, 1)); font-weight: 700; letter-spacing: -.01em; }
 
 .icon-btn {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: calc(28px * var(--fs, 1));
+  height: calc(28px * var(--fs, 1));
   border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
   cursor: pointer;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs, 1));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,12 +124,12 @@ body.side-panel-mode {
 .drop:hover, .drop.dragover { border-color: var(--accent); background: var(--panel-2); }
 .drop-inner { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--muted); }
 .drop-inner svg { color: var(--accent); }
-.drop-inner p { margin: 0; line-height: 1.4; color: var(--text); font-size: 12.5px; }
-.drop-inner p span { color: var(--muted); font-size: 11px; }
+.drop-inner p { margin: 0; line-height: 1.4; color: var(--text); font-size: calc(12.5px * var(--fs, 1)); }
+.drop-inner p span { color: var(--muted); font-size: calc(11px * var(--fs, 1)); }
 
 /* Overall progress */
 .overall { display: flex; flex-direction: column; gap: 6px; }
-.overall-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.overall-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: calc(10.5px * var(--fs, 1)); color: var(--muted); }
 .overall-row #overallPercent { color: var(--text); }
 .meter {
   height: 14px;
@@ -152,15 +153,15 @@ body.side-panel-mode {
   color: var(--text);
   border-radius: 7px;
   padding: 6px 10px;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--fs, 1));
   cursor: pointer;
 }
 .ghost-btn:hover { border-color: var(--accent); }
-.ghost-btn.small { padding: 4px 8px; font-size: 10.5px; }
+.ghost-btn.small { padding: 4px 8px; font-size: calc(10.5px * var(--fs, 1)); }
 
 /* Queue list */
 .queue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.queue-empty { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 6px; }
+.queue-empty { text-align: center; color: var(--muted); font-size: calc(12px * var(--fs, 1)); padding: 10px 6px; }
 .busy-hint { color: var(--accent); }
 
 .queue-item {
@@ -173,14 +174,14 @@ body.side-panel-mode {
 .queue-item.dragging { opacity: .5; }
 
 .qi-row { display: flex; align-items: center; gap: 8px; min-height: 22px; }
-.qi-drag { cursor: grab; color: var(--muted); font-size: 12px; padding: 4px 3px; user-select: none; }
+.qi-drag { cursor: grab; color: var(--muted); font-size: calc(12px * var(--fs, 1)); padding: 4px 3px; user-select: none; }
 .qi-drag.disabled { visibility: hidden; }
 .qi-info { flex: 1; min-width: 0; }
-.qi-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qi-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.qi-name { font-size: calc(12px * var(--fs, 1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qi-meta { font-family: var(--mono); font-size: calc(10px * var(--fs, 1)); color: var(--muted); }
 .qi-status {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--fs, 1));
   padding: 2px 6px;
   border-radius: 10px;
   background: var(--panel-2);
@@ -197,7 +198,7 @@ body.side-panel-mode {
   border: none;
   color: var(--muted);
   cursor: pointer;
-  font-size: 15px;
+  font-size: calc(15px * var(--fs, 1));
   padding: 5px 6px;
   line-height: 1;
 }
@@ -209,9 +210,9 @@ body.side-panel-mode {
 
 .qi-config { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
 .qi-config-row { display: flex; gap: 8px; }
-.qi-config-row label { flex: 1; display: flex; flex-direction: column; gap: 3px; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.qi-preset-desc { margin: -4px 0 0; font-size: 10.5px; color: var(--muted); line-height: 1.4; }
-.qi-frames-config { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: var(--muted); }
+.qi-config-row label { flex: 1; display: flex; flex-direction: column; gap: 3px; font-family: var(--mono); font-size: calc(9px * var(--fs, 1)); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.qi-preset-desc { margin: -4px 0 0; font-size: calc(10.5px * var(--fs, 1)); color: var(--muted); line-height: 1.4; }
+.qi-frames-config { display: flex; align-items: center; gap: 8px; font-size: calc(10.5px * var(--fs, 1)); color: var(--muted); }
 .qi-frames-config input { width: 70px; }
 .qi-format-preset-label select { font-weight: 600; }
 
@@ -222,7 +223,7 @@ select, input[type="text"], input[type="number"] {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 7px;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--fs, 1));
   font-family: var(--sans);
 }
 
@@ -235,18 +236,18 @@ details.qi-finetune, details.qi-trim-crop {
 details.qi-finetune summary, details.qi-trim-crop summary {
   padding: 6px 9px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: calc(10px * var(--fs, 1));
   text-transform: uppercase;
   letter-spacing: .05em;
   color: var(--muted);
   cursor: pointer;
 }
 .qi-finetune-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 9px 9px; }
-.qi-finetune-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 9.5px; color: var(--muted); }
+.qi-finetune-grid label { display: flex; flex-direction: column; gap: 3px; font-size: calc(9.5px * var(--fs, 1)); color: var(--muted); }
 
 .qi-trim-row { display: flex; align-items: center; gap: 6px; padding: 9px 9px; }
 .qi-crop-section { border-top: 1px dashed var(--border); padding-top: 2px; }
-.qi-trim-from-label, .qi-trim-to-label { font-family: var(--mono); font-size: 10px; color: var(--text); width: 34px; text-align: center; flex: none; }
+.qi-trim-from-label, .qi-trim-to-label { font-family: var(--mono); font-size: calc(10px * var(--fs, 1)); color: var(--text); width: calc(34px * var(--fs, 1)); text-align: center; flex: none; }
 
 .dual-range { position: relative; flex: 1; height: 24px; }
 .dual-range-track {
@@ -315,25 +316,25 @@ details.qi-finetune summary, details.qi-trim-crop summary {
 .qi-crop-box .h-ne { top: -5px; right: -5px; cursor: nesw-resize; }
 .qi-crop-box .h-sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
 .qi-crop-box .h-se { bottom: -5px; right: -5px; cursor: nwse-resize; }
-.qi-crop-time-row { display: flex; align-items: center; gap: 6px; padding: 0 9px 6px; font-size: 10px; color: var(--muted); }
+.qi-crop-time-row { display: flex; align-items: center; gap: 6px; padding: 0 9px 6px; font-size: calc(10px * var(--fs, 1)); color: var(--muted); }
 .qi-crop-time-row input[type="range"] { flex: 1; accent-color: var(--accent); }
-.qi-crop-time-label { font-family: var(--mono); color: var(--text); width: 34px; text-align: right; flex: none; }
+.qi-crop-time-label { font-family: var(--mono); color: var(--text); width: calc(34px * var(--fs, 1)); text-align: right; flex: none; }
 .qi-crop-actions { padding: 0 9px 9px; }
 
 .qi-result { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.qi-saved-note { font-size: 10.5px; color: var(--ok); flex: 1; min-width: 0; }
+.qi-saved-note { font-size: calc(10.5px * var(--fs, 1)); color: var(--ok); flex: 1; min-width: 0; }
 .qi-download {
   flex: none;
   background: var(--panel-2);
   border: 1px solid var(--border);
   color: var(--text);
   font-weight: 600;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--fs, 1));
   padding: 5px 10px;
   border-radius: 6px;
   text-decoration: none;
 }
-.qi-error { margin: 8px 0 0; font-size: 11px; color: var(--err); }
+.qi-error { margin: 8px 0 0; font-size: calc(11px * var(--fs, 1)); color: var(--err); }
 
 .convert-btn {
   width: 100%;
@@ -343,22 +344,22 @@ details.qi-finetune summary, details.qi-trim-crop summary {
   background: var(--accent);
   color: #1a1200;
   font-weight: 700;
-  font-size: 13px;
+  font-size: calc(13px * var(--fs, 1));
   cursor: pointer;
 }
 .convert-btn:disabled { background: var(--panel-2); color: var(--muted); cursor: not-allowed; }
 
 .log-details { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
-.log-details summary { padding: 7px 10px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); cursor: pointer; letter-spacing: .04em; text-transform: uppercase; }
-.log { margin: 0; padding: 0 10px 10px; max-height: 110px; overflow-y: auto; font-family: var(--mono); font-size: 10px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+.log-details summary { padding: 7px 10px; font-family: var(--mono); font-size: calc(10.5px * var(--fs, 1)); color: var(--muted); cursor: pointer; letter-spacing: .04em; text-transform: uppercase; }
+.log { margin: 0; padding: 0 10px 10px; max-height: 110px; overflow-y: auto; font-family: var(--mono); font-size: calc(10px * var(--fs, 1)); line-height: 1.5; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
 
 /* Settings screen */
 .settings-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
-.settings-row label { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.settings-hint { margin: 0; font-size: 10px; color: var(--muted); line-height: 1.4; }
-.settings-check { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 10px 0; line-height: 1.4; }
+.settings-row label { font-family: var(--mono); font-size: calc(9.5px * var(--fs, 1)); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.settings-hint { margin: 0; font-size: calc(10px * var(--fs, 1)); color: var(--muted); line-height: 1.4; }
+.settings-check { display: flex; align-items: center; gap: 8px; font-size: calc(12px * var(--fs, 1)); padding: 10px 0; line-height: 1.4; }
 
-/* Адаптив под узкую боковую панель / широкую боковую панель */
+/* Responsive layout for narrow / wide side panel */
 @media (min-width: 460px) {
   .qi-finetune-grid { grid-template-columns: 1fr 1fr 1fr; }
 }
@@ -366,9 +367,146 @@ details.qi-finetune summary, details.qi-trim-crop summary {
   .qi-config-row { flex-direction: column; }
 }
 
-/* ---- добавлено при переносе на TS ---- */
+/* ---- added during the TS migration ---- */
 .queue-item.uploading { opacity: 0.7; }
 .queue-item.uploading .qi-status { color: var(--accent); }
 .qi-retry { margin-top: 6px; }
 #uploadingList:empty { display: none; }
 .queue-toolbar:not(:has(button:not(.hidden))) { display: none; }
+
+/* ================= Accessibility (classes set on <html> by ui/a11y.ts) ================= */
+
+/* Sliders and the crop frame are geometric: keep them left-to-right in RTL languages. */
+.dual-range, .qi-crop-canvas-wrap, .qi-crop-time-row input[type="range"] { direction: ltr; }
+
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Keyboard focus is always visible; with "fr" it is thicker and also shown for mouse focus. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.fr :focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+.qi-crop-box:focus-visible { outline-offset: 0; }
+
+/* High contrast — dark */
+html.hc {
+  --bg: #000;
+  --panel: #000;
+  --panel-2: #121212;
+  --border: #fff;
+  --text: #fff;
+  --muted: #e8e8e8;
+  --accent: #ffd400;
+  --accent-dim: #3d3300;
+  --ok: #6bff95;
+  --err: #ff8a8a;
+}
+/* High contrast — light */
+html.hc[data-theme="light"] {
+  --bg: #fff;
+  --panel: #fff;
+  --panel-2: #f0f0f0;
+  --border: #000;
+  --text: #000;
+  --muted: #1f1f1f;
+  --accent: #8a3b00;
+  --accent-dim: #ffe2c2;
+  --ok: #0a6b2a;
+  --err: #b00000;
+}
+html.hc .queue-item, html.hc .drop, html.hc .icon-btn, html.hc .log-details, html.hc .preset-editor,
+html.hc select, html.hc input, html.hc .ghost-btn, html.hc dialog { border-width: 2px; }
+html.hc .qi-crop-box { background: transparent; border-width: 3px; }
+html.hc a { text-decoration: underline; }
+
+/* Readable font: also replaces the small uppercase monospace labels. */
+html.rf { --sans: "Atkinson Hyperlegible", Verdana, Tahoma, "Segoe UI", sans-serif; --mono: Verdana, Tahoma, sans-serif; }
+html.rf body { letter-spacing: .01em; line-height: 1.45; }
+html.rf .eyebrow, html.rf .qi-config-row label, html.rf .settings-row label, html.rf .log-details summary {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Reduce motion */
+html.rm *, html.rm *::before, html.rm *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ================= Dialogs (accessibility / welcome) ================= */
+dialog.vc-dialog {
+  width: min(calc(360px * var(--fs, 1)), calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+}
+dialog.vc-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.vc-dialog h2 { margin: 0 0 6px; font-size: calc(16px * var(--fs, 1)); }
+.vc-dialog p { margin: 0 0 10px; font-size: calc(12px * var(--fs, 1)); line-height: 1.45; color: var(--muted); }
+.vc-dialog .settings-row { margin-bottom: 8px; }
+.vc-dialog .settings-check { padding: 6px 0; }
+.a11y-size-row { display: flex; align-items: center; gap: 8px; }
+.a11y-size-row input { flex: 1; accent-color: var(--accent); }
+.a11y-size-row output { font-family: var(--mono); font-size: calc(11px * var(--fs, 1)); min-width: 3.5em; text-align: end; }
+.a11y-keys { border-top: 1px dashed var(--border); margin-top: 8px; padding-top: 8px; }
+.a11y-keys h3 { margin: 0 0 4px; font-size: calc(12px * var(--fs, 1)); }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+.dialog-actions .convert-btn { width: auto; flex: 1 1 auto; padding: 8px 14px; }
+
+/* Full-width page (welcome tab, ?mode=tab) */
+body.page-mode { width: 100%; min-height: 100vh; }
+
+/* ================= Tour ================= */
+.tour-hole {
+  position: fixed;
+  z-index: 1000;
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62);
+  outline: 2px solid var(--accent);
+  pointer-events: none;
+  transition: all .2s ease;
+}
+.tour-card {
+  position: fixed;
+  z-index: 1001;
+  width: min(calc(290px * var(--fs, 1)), calc(100vw - 16px));
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+.tour-card h2 { margin: 0 0 4px; font-size: calc(14px * var(--fs, 1)); }
+.tour-card p { margin: 0 0 10px; font-size: calc(12px * var(--fs, 1)); line-height: 1.45; }
+.tour-foot { display: flex; align-items: center; gap: 6px; }
+.tour-count { flex: 1; font-family: var(--mono); font-size: calc(10.5px * var(--fs, 1)); color: var(--muted); }
+.tour-close { position: absolute; top: 6px; inset-inline-end: 6px; }
+.tour-card .ghost-btn, .tour-card .convert-btn { width: auto; padding: 6px 12px; font-size: calc(11.5px * var(--fs, 1)); }
+body.touring .tour-temp { display: revert !important; }
+.settings-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A modal <dialog> sits in the top layer and doesn't size the popup — reserve room for it. */
+body.dialog-open { min-height: min(calc(600px * var(--fs, 1)), 600px); }
+dialog.vc-dialog:not(.welcome) .welcome-only { display: none; }
+dialog.vc-dialog.welcome .settings-only { display: none; }
+button.qi-drag { background: none; border: none; font: inherit; font-size: calc(12px * var(--fs, 1)); color: var(--muted); }
+body.touring .tour-hide { display: none !important; }
+.queue-item.sample { pointer-events: none; }
+
+/* Header: tighter spacing between the icon buttons so the title keeps its room in the 380px popup. */
+.head .icon-btn + .icon-btn { margin-inline-start: -6px; }
+.eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sizes, durations and file names are left-to-right even inside an RTL interface. */
+.qi-meta, .qi-name, .qi-saved-note, #overallPercent { unicode-bidi: plaintext; }
+html[dir="rtl"] .qi-meta, html[dir="rtl"] .qi-name { text-align: right; }

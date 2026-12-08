@@ -1,4 +1,4 @@
-// Минимальный тип того, что отдаёт createFFmpegCore() из @ffmpeg/core-st 0.11.
+// Minimal type for what createFFmpegCore() from @ffmpeg/core-st 0.11 returns.
 
 export interface EmscriptenFS {
   writeFile(path: string, data: Uint8Array): void;

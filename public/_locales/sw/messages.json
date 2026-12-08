@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Badilisha video na sauti kwenye kivinjari kwa ffmpeg.wasm: foleni, violezo, kukata, kupunguza, ubao wa fremu. Hakuna kinachopakiwa.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

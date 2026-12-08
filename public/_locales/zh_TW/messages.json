@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "透過 ffmpeg.wasm 直接在瀏覽器中轉換影片與音訊：佇列、預設集、剪輯、裁切、分鏡圖，完全不會上傳檔案。",
+    "description": "Store short description, at most 132 characters."
+  }
+}

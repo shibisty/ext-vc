@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "I-convert ang video at audio sa browser gamit ang ffmpeg.wasm: queue, preset, trim, crop, storyboard. Walang ina-upload.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

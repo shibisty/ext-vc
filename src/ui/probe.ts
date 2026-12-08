@@ -1,4 +1,4 @@
-// Метаданные и превью-кадр локального файла через <video>/<audio> и canvas.
+// Metadata and preview frame of a local file via <video>/<audio> and canvas.
 
 export interface Probe {
   duration: number;
@@ -53,7 +53,7 @@ export function probeFile(file: File): Promise<Probe> {
     video.muted = true;
     video.onloadedmetadata = () => {
       const base = { ...empty, duration: finite(video.duration), width: video.videoWidth, height: video.videoHeight };
-      // Видео без видеодорожки (например, .mp4 только со звуком) — считаем аудио.
+      // Video with no video track (e.g. audio-only .mp4) — treat it as audio.
       if (!video.videoWidth) return resolve({ ...base, isAudio: true });
       video.onseeked = () => resolve({ ...base, thumbDataUrl: drawThumb(video), thumbTime: video.currentTime });
       video.currentTime = base.duration / 2;
@@ -61,7 +61,7 @@ export function probeFile(file: File): Promise<Probe> {
     video.onerror = () => resolve(empty);
     video.src = url;
   });
-  // Неподдерживаемый браузером контейнер (mkv/avi/flv…) может не дать ни одного события.
+  // A container the browser doesn't support (mkv/avi/flv…) may fire no events at all.
   return withTimeout(run, 8000, empty).finally(() => URL.revokeObjectURL(url));
 }
 

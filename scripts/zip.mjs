@@ -1,4 +1,4 @@
-// Упаковывает dist/chrome и dist/firefox в zip для загрузки в магазины.
+// Packs dist/chrome and dist/firefox into zips for uploading to the stores.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { zipSync } from "fflate";

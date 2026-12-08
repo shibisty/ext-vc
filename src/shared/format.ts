@@ -1,4 +1,4 @@
-// Мелкие форматтеры и утилиты, общие для UI и хоста.
+// Small formatters and utilities shared by the UI and the host.
 
 export function humanSize(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || Number.isNaN(bytes)) return "—";
@@ -28,8 +28,8 @@ export function baseName(fileName: string): string {
 }
 
 /**
- * Имя файла для chrome.downloads: без символов, запрещённых в Windows, без
- * ведущих точек/пробелов (иначе downloads.download падает «Invalid filename»).
+ * File name for chrome.downloads: no characters forbidden on Windows, no
+ * leading dots/spaces (otherwise downloads.download fails with "Invalid filename").
  */
 export function safeFileName(name: string): string {
   const cleaned = name
@@ -40,7 +40,7 @@ export function safeFileName(name: string): string {
   return cleaned || "file";
 }
 
-/** Подпапка внутри Downloads: каждый сегмент очищается, «..» и пустые выкидываются. */
+/** Subfolder inside Downloads: each segment is sanitized, ".." and empty ones are dropped. */
 export function sanitizeFolder(folder: string): string {
   return folder
     .split(/[\\/]+/)

@@ -1,7 +1,7 @@
-// Протокол сообщений между панелью (popup/side panel), хостом очереди
-// (offscreen-документ в Chrome / фоновая страница в Firefox) и service worker.
-// Байты файлов по сообщениям больше НЕ ходят — только метаданные; сами файлы
-// лежат в IndexedDB (см. db.ts).
+// Message protocol between the panel (popup/side panel), the queue host
+// (offscreen document in Chrome / background page in Firefox) and the service worker.
+// File bytes are NO LONGER sent in messages — only metadata; the files themselves
+// live in IndexedDB (see db.ts).
 
 import type { Job, JobConfig, SourceMeta } from "./types";
 
@@ -11,7 +11,7 @@ export interface QueueState {
   engineReady: boolean;
 }
 
-/** Панель → хост. */
+/** Panel → host. */
 export type HostRequest =
   | { target: "host"; type: "getState" }
   | { target: "host"; type: "addJob"; meta: SourceMeta; config: JobConfig }
@@ -24,7 +24,7 @@ export type HostRequest =
   | { target: "host"; type: "pause" }
   | { target: "host"; type: "resume" };
 
-/** Хост → все открытые панели (широковещательно). */
+/** Host → all open panels (broadcast). */
 export type HostEvent =
   | ({ source: "host"; type: "state" } & QueueState)
   | { source: "host"; type: "progress"; jobId: string; progress: number }
@@ -32,7 +32,7 @@ export type HostEvent =
   | { source: "host"; type: "engineReady" }
   | { source: "host"; type: "error"; message: string };
 
-/** Кому угодно → service worker (только Chrome). */
+/** Anyone → service worker (Chrome only). */
 export type BackgroundRequest =
   | { target: "background"; type: "ensureHost" }
   | { target: "background"; type: "download"; url: string; filename: string; saveAs: boolean }
@@ -62,9 +62,9 @@ export function isBackgroundRequest(m: unknown): m is BackgroundRequest {
 type Handler<M> = (msg: M, sender: chrome.runtime.MessageSender) => unknown;
 
 /**
- * Обёртка над onMessage: обработчик возвращает значение или промис; ответ
- * отправляется через sendResponse (`return true`) — так работает и в Chrome,
- * и в Firefox. `undefined` = «не моё сообщение / ответа не будет».
+ * Wrapper over onMessage: the handler returns a value or a promise; the reply
+ * is sent via sendResponse (`return true`) — this works in both Chrome
+ * and Firefox. `undefined` = "not my message / no reply".
  */
 export function listen<M>(
   runtime: typeof chrome.runtime,

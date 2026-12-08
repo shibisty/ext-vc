@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Tukar video dan audio terus dalam pelayar dengan ffmpeg.wasm: baris gilir, praset, potong, pangkas, papan cerita. Tiada muat naik.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

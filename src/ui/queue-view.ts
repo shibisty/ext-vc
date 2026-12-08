@@ -1,7 +1,7 @@
-// Список очереди с keyed-рендером: карточка пересоздаётся только если
-// изменились данные именно этой задачи. Раньше любое широковещательное
-// обновление (прогресс соседнего файла, добавление нового) перерисовывало
-// весь список — открытые спойлеры схлопывались, фокус и позиция ползунков терялись.
+// Queue list with keyed rendering: a card is rebuilt only when that particular
+// job's data has changed. Previously any broadcast update (a neighbouring file's
+// progress, a new file being added) redrew the whole list — open disclosures
+// collapsed, and focus and slider positions were lost.
 
 import type { Crop, CustomParams, CustomPreset, Job, JobConfig } from "../shared/types";
 import { applyI18n, t, type Lang } from "../shared/i18n";
@@ -40,6 +40,8 @@ export class QueueView {
   private ui = new Map<string, UiState>();
   private ctxSig = "";
   private draggedId: string | null = null;
+  /** Card whose ⋮⋮ handle gets the focus back after a keyboard reorder re-renders the list. */
+  private refocusId: string | null = null;
 
   constructor(
     private readonly list: HTMLUListElement,
@@ -79,10 +81,31 @@ export class QueueView {
         entry.job.progress = job.progress;
       }
       this.setMeter(entry.el, job.progress);
-      // Переставляем узел только если он не на месте: перемещение снимает фокус.
+      // Move the node only if it is out of place: moving it drops focus.
       const at = this.list.children[index];
       if (at !== entry.el) this.list.insertBefore(entry.el, at ?? null);
     });
+    if (this.refocusId) {
+      this.entries.get(this.refocusId)?.el.querySelector<HTMLElement>(".qi-drag")?.focus();
+      this.refocusId = null;
+    }
+  }
+
+  /** A detached sample card (used by the tour when the queue is empty). Its controls do nothing. */
+  renderSample(job: Job): HTMLLIElement {
+    const real = this.ctx;
+    const noop = () => {};
+    this.ctx = { ...real, update: noop, remove: noop, retry: noop, reorder: noop };
+    try {
+      const { el } = this.build(structuredClone(job));
+      this.ui.delete(job.id);
+      el.classList.add("sample");
+      el.setAttribute("aria-hidden", "true");
+      el.querySelectorAll<HTMLElement>("button, input, select, a, [tabindex]").forEach((c) => (c.tabIndex = -1));
+      return el;
+    } finally {
+      this.ctx = real;
+    }
   }
 
   setProgress(id: string, progress: number): void {
@@ -93,7 +116,9 @@ export class QueueView {
   }
 
   private setMeter(el: HTMLElement, progress: number): void {
-    el.querySelector<HTMLElement>(".qi-meter-fill")!.style.width = `${Math.round((progress || 0) * 100)}%`;
+    const pct = Math.round((progress || 0) * 100);
+    el.querySelector<HTMLElement>(".qi-meter-fill")!.style.width = `${pct}%`;
+    el.querySelector(".qi-meter")!.setAttribute("aria-valuenow", String(pct));
   }
 
   private uiState(id: string): UiState {
@@ -105,7 +130,7 @@ export class QueueView {
     return s;
   }
 
-  /** Правка из этой панели: применяем локально и обновляем подпись, чтобы эхо от хоста не пересоздало карточку. */
+  /** Edit made in this panel: apply it locally and update the signature so the host's echo doesn't rebuild the card. */
   private commit(job: Job, patch: Partial<JobConfig>): void {
     Object.assign(job, patch);
     const entry = this.entries.get(job.id);
@@ -139,20 +164,29 @@ export class QueueView {
     const dragEl = $(".qi-drag");
     dragEl.classList.toggle("disabled", !canDrag);
     if (canDrag) {
-      // draggable включаем только на время захвата за ручку ⋮⋮ — иначе браузер
-      // перехватывает движение ползунков обрезки как перетаскивание карточки.
+      // Enable draggable only while the ⋮⋮ handle is grabbed — otherwise the browser
+      // treats dragging the trim sliders as dragging the card.
       dragEl.addEventListener("pointerdown", () => (el.draggable = true));
       el.addEventListener("pointerup", () => (el.draggable = false));
+      // Keyboard alternative to drag and drop: Alt + ↑ / Alt + ↓ anywhere on the card.
+      el.addEventListener("keydown", (e) => {
+        if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+        e.preventDefault();
+        this.moveByKeyboard(job.id, e.key === "ArrowUp" ? -1 : 1);
+      });
+    } else {
+      (dragEl as HTMLButtonElement).disabled = true;
     }
+    el.querySelector(".qi-meter")!.setAttribute("aria-label", job.name);
 
-    // ---------- результат / ошибка ----------
+    // ---------- result / error ----------
     if (job.status === "done") {
       $(".qi-result").classList.remove("hidden");
       const note =
         job.kind === "frames" && job.framesSaved
-          ? `${t(lang, "framesCount", job.framesSaved)}${job.savedPath ? " · " + t(lang, "autoSavedTo", job.savedPath) : ""}`
+          ? `${t(lang, "framesCount", { n: job.framesSaved })}${job.savedPath ? " · " + t(lang, "autoSavedTo", { path: `Downloads/${job.savedPath}` }) : ""}`
           : job.savedPath
-            ? t(lang, "autoSavedTo", job.savedPath)
+            ? t(lang, "autoSavedTo", { path: `Downloads/${job.savedPath}` })
             : "";
       $(".qi-saved-note").textContent = note;
       $(".qi-download").addEventListener("click", (e) => {
@@ -172,7 +206,7 @@ export class QueueView {
     }
     $(".qi-remove").addEventListener("click", () => this.ctx.remove(job.id));
 
-    // ---------- конфигуратор ----------
+    // ---------- configurator ----------
     const config = $(".qi-config");
     config.classList.toggle("hidden", !ui.configOpen);
     $(".qi-toggle-config").addEventListener("click", () => {
@@ -200,7 +234,7 @@ export class QueueView {
     finetune.open = ui.finetuneOpen;
     finetune.addEventListener("toggle", () => (ui.finetuneOpen = finetune.open));
 
-    // Тонкая настройка
+    // Advanced settings
     const resolution = $<HTMLSelectElement>(".qi-resolution");
     fillSelect(resolution, resolutionOptions(lang));
     resolution.value = job.custom?.resolution || "source";
@@ -230,14 +264,14 @@ export class QueueView {
         this.commit(job, { frameInterval: Math.max(0.2, Number(frameInterval.value) || 2) }),
       );
       select.addEventListener("change", () => {
-        // Смена формата меняет видимость секций — проще пересобрать карточку.
+        // Changing the format changes which sections are visible — simpler to rebuild the card.
         const patch = patchForSelection(select.value, job, this.ctx.customPresets);
         Object.assign(job, patch);
         this.ctx.update(job.id, patch);
       });
     }
 
-    // Обрезка
+    // Trim
     const from = $<HTMLInputElement>(".qi-trim-from");
     const to = $<HTMLInputElement>(".qi-trim-to");
     const fromLabel = $(".qi-trim-from-label");
@@ -271,7 +305,7 @@ export class QueueView {
       to.addEventListener("change", commitTrim);
     }
 
-    // Кроп
+    // Crop
     const cropSection = $(".qi-crop-section");
     const hasVideo = !job.isAudio && !!job.videoWidth && !!job.videoHeight;
     cropSection.classList.toggle("hidden", !hasVideo || isFrames);
@@ -322,7 +356,26 @@ export class QueueView {
     return { job, el, cleanup: () => cleanups.forEach((c) => c()) };
   }
 
-  /** Перетаскивание для сортировки — делегирование на весь список, один раз. */
+  private moveByKeyboard(id: string, delta: number): void {
+    const ids = this.orderableIds();
+    const from = ids.indexOf(id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    this.refocusId = id;
+    this.ctx.reorder(ids);
+  }
+
+  private orderableIds(): string[] {
+    return [...this.list.children]
+      .map((n) => (n as HTMLElement).dataset.id!)
+      .filter((id) => {
+        const s = this.entries.get(id)?.job.status;
+        return s === "draft" || s === "pending";
+      });
+  }
+
+  /** Drag-to-reorder — delegated on the whole list, set up once. */
   private wireDragAndDrop(): void {
     const itemOf = (e: Event) => (e.target as HTMLElement).closest<HTMLLIElement>(".queue-item");
     const orderable = (id: string | undefined) => {

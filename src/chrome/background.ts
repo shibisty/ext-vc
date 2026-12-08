@@ -1,13 +1,14 @@
-// Service worker (Chrome MV3). Выгружается по простою, поэтому ничего не
-// хранит. Задачи: поднять offscreen-документ (там живёт очередь) и выполнять
-// за него вызовы API, недоступных offscreen-страницам (там есть только
-// chrome.runtime): downloads, action (бейдж), storage.
+// Service worker (Chrome MV3). It's unloaded when idle, so it stores
+// nothing. Its jobs: bring up the offscreen document (where the queue lives) and make
+// API calls on its behalf that offscreen pages can't access (they only have
+// chrome.runtime): downloads, action (badge), storage.
 
 import { listen, isBackgroundRequest, type DownloadResult } from "../shared/messages";
 import { loadSettings } from "../shared/settings";
 import { errorMessage } from "../shared/api";
 
 const OFFSCREEN_URL = "offscreen.html";
+const WELCOME_URL = "panel.html?welcome&mode=tab";
 let creating: Promise<void> | null = null;
 
 async function ensureOffscreen(): Promise<void> {
@@ -37,7 +38,11 @@ async function applyPanelBehavior(): Promise<void> {
   await chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: settings.openSidePanelOnClick }).catch(() => {});
 }
 
-chrome.runtime.onInstalled.addListener(() => void ensureOffscreen().catch(() => {}));
+chrome.runtime.onInstalled.addListener((details) => {
+  void ensureOffscreen().catch(() => {});
+  // First installation: open the welcome page (language, accessibility settings, tour).
+  if (details.reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_URL) });
+});
 chrome.runtime.onStartup.addListener(() => void ensureOffscreen().catch(() => {}));
 void ensureOffscreen().catch(() => {});
 void applyPanelBehavior();
@@ -59,7 +64,7 @@ listen(chrome.runtime, isBackgroundRequest, async (msg): Promise<unknown> => {
       return { ok: true };
     case "download":
       try {
-        // URL — blob: из offscreen-документа того же расширения.
+        // The URL is a blob: from this extension's offscreen document.
         const downloadId = await chrome.downloads.download({
           url: msg.url,
           filename: msg.filename,

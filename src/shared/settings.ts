@@ -1,11 +1,12 @@
-// Чтение/запись настроек в storage.local с умолчаниями.
+// Reading/writing settings in storage.local with defaults.
 
 import { DEFAULT_SETTINGS, type Settings } from "./types";
 import { sanitizeFolder } from "./format";
+import { isLang } from "./i18n";
 
 export function normalizeSettings(raw: Partial<Record<keyof Settings, unknown>>): Settings {
   const s = { ...DEFAULT_SETTINGS };
-  if (raw.language === "ru" || raw.language === "en" || raw.language === "uk" || raw.language === "auto") s.language = raw.language;
+  if (raw.language === "auto" || isLang(raw.language)) s.language = raw.language;
   if (raw.theme === "dark" || raw.theme === "light" || raw.theme === "auto") s.theme = raw.theme;
   if (typeof raw.downloadFolder === "string") s.downloadFolder = sanitizeFolder(raw.downloadFolder);
   if (typeof raw.askEachTime === "boolean") s.askEachTime = raw.askEachTime;

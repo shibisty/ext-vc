@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ffmpeg.wasm वापरून व्हिडिओ आणि ऑडिओ थेट ब्राउझरमध्ये रूपांतरित करा: रांग, प्रीसेट, ट्रिम, क्रॉप, स्टोरीबोर्ड. काहीही अपलोड होत नाही.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

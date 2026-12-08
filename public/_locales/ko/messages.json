@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "ffmpeg.wasm으로 브라우저에서 바로 동영상과 오디오를 변환하세요. 대기열, 프리셋, 자르기, 크롭, 스토리보드 지원. 업로드 없음.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

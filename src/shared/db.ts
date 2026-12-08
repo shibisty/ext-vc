@@ -1,8 +1,8 @@
-// IndexedDB-хранилище очереди. Общее для всех страниц расширения (один origin):
-// панель кладёт исходный File прямо сюда, хост очереди берёт его отсюда, а
-// результат конвертации ложится сюда же. Это заменило прежнюю схему с base64
-// и пересылкой кусками по 8 МБ через runtime.sendMessage: нет раздувания на
-// 33%, нет копий всего видео в памяти, и очередь переживает перезапуск браузера.
+// IndexedDB storage for the queue. Shared by all extension pages (same origin):
+// the panel puts the source File straight in here, the queue host reads it from here, and
+// the conversion result goes here too. This replaced the old scheme of base64
+// and sending 8 MB chunks via runtime.sendMessage: no 33% bloat, no copies of
+// the whole video in memory, and the queue survives a browser restart.
 
 import type { Job } from "./types";
 

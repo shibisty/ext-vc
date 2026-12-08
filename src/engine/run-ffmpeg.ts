@@ -1,11 +1,11 @@
-// Запуск одной команды ffmpeg на уже созданном экземпляре core. Не зависит от
-// окружения: используется и в воркере, и в интеграционных тестах под Node.
+// Runs a single ffmpeg command on an already created core instance. Environment-
+// independent: used both in the worker and in integration tests under Node.
 //
-// ВАЖНО: один экземпляр core = одна команда. Повторный _main() в том же
-// экземпляре наследует глобальное состояние ffmpeg от прошлого запуска и
-// молча обрезает следующий файл (проверено: 2-й mkv — 30 кадров из 50, mp3
-// после видео — 1.15 с из 2.06 с). Поэтому для каждой задачи создаётся
-// свежий экземпляр из закэшированного WebAssembly.Module.
+// IMPORTANT: one core instance = one command. A second _main() in the same
+// instance inherits ffmpeg's global state from the previous run and
+// silently truncates the next file (verified: 2nd mkv — 30 frames out of 50, mp3
+// after a video — 1.15 s out of 2.06 s). That's why each job gets a
+// fresh instance from the cached WebAssembly.Module.
 
 import type { FFmpegCore } from "./core-types";
 import type { ConvertTask, EngineResult, FramesTask } from "./protocol";
@@ -23,7 +23,7 @@ function allocString(core: FFmpegCore, str: string): number {
   return ptr;
 }
 
-/** Эквивалент `ffmpeg ...args`. Бросает FFmpegExitError при ненулевом коде. */
+/** Equivalent of `ffmpeg ...args`. Throws FFmpegExitError on a non-zero exit code. */
 export function callMain(core: FFmpegCore, args: string[]): void {
   const argv = ["ffmpeg", ...args];
   const saved = core.stackSave();
@@ -36,7 +36,7 @@ export function callMain(core: FFmpegCore, args: string[]): void {
     try {
       code = core._main(ptrs.length, argvBuf);
     } catch (e) {
-      // Emscripten завершает main через исключение ExitStatus { status }.
+      // Emscripten exits main by throwing ExitStatus { status }.
       const status = (e as { status?: unknown })?.status;
       if (typeof status === "number") code = status;
       else if ((e as { name?: string })?.name === "ExitStatus" || /exit\(/i.test(String((e as Error)?.message ?? e))) code = 0;
@@ -56,7 +56,7 @@ function tryUnlink(core: FFmpegCore, path: string): void {
   try {
     core.FS.unlink(path);
   } catch {
-    /* файла может не быть */
+    /* the file may not exist */
   }
 }
 

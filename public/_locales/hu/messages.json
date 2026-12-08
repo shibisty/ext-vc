@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Videó és hang konvertálása a böngészőben, ffmpeg.wasm-mel: sor, sablonok, vágás, képkivágás, képkockák. Semmi nem töltődik fel.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

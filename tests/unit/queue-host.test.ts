@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { loadLang } from "../../src/shared/i18n";
 import { IDBFactory } from "fake-indexeddb";
 import { QueueHost, type HostPlatform } from "../../src/host/queue-host";
 import { EngineError, type Engine, type EngineCallbacks } from "../../src/host/engine";
@@ -7,6 +8,9 @@ import { QueueDb, blobKey } from "../../src/shared/db";
 import type { HostEvent } from "../../src/shared/messages";
 import { DEFAULT_SETTINGS, type Settings } from "../../src/shared/types";
 import { config, meta } from "./helpers";
+
+// Russian strings are asserted below; non-English dictionaries load lazily.
+beforeAll(() => loadLang("ru"));
 
 class FakeEngine implements Engine {
   tasks: EngineTask[] = [];
@@ -70,7 +74,7 @@ beforeEach(async () => {
 });
 
 describe("QueueHost", () => {
-  it("черновик не стартует сам; startAll конвертирует, сохраняет результат и скачивает в папку", async () => {
+  it("a draft doesn't start on its own; startAll converts, stores the result and downloads it to the folder", async () => {
     await addDraft("a");
     expect(host.getState().queue[0]!.status).toBe("draft");
     expect(engine.tasks).toHaveLength(0);
@@ -84,12 +88,12 @@ describe("QueueHost", () => {
     expect(job.savedPath).toBe("VideoConverter/a.mp4");
     expect(platform.downloads).toEqual([{ filename: "VideoConverter/a.mp4", saveAs: false, size: 9 }]);
     expect(await db.getBlob(blobKey("out", "a"))).toBeTruthy();
-    // Исходник после успеха удаляется — место в IndexedDB не копится.
+    // The source is deleted after success so IndexedDB space doesn't pile up.
     expect(await db.getBlob(blobKey("src", "a"))).toBeUndefined();
     expect(platform.events.some((e) => e.type === "progress")).toBe(true);
   });
 
-  it("аргументы ffmpeg строятся из настроек задачи (AAC → .m4a)", async () => {
+  it("ffmpeg args are built from job settings (AAC → .m4a)", async () => {
     await addDraft("a", { format: "aac", presetId: "custom" }, { isAudio: true });
     await host.handle({ target: "host", type: "startAll" });
     await host.whenIdle();
@@ -103,17 +107,17 @@ describe("QueueHost", () => {
     expect(platform.downloads[0]!.filename).toBe("VideoConverter/a.m4a");
   });
 
-  it("правки принимаются только у черновика", async () => {
+  it("edits are accepted only for drafts", async () => {
     await addDraft("a");
     await host.handle({ target: "host", type: "updateJob", id: "a", patch: { format: "webm" } });
     expect(host.getState().queue[0]!.format).toBe("webm");
-    engine.behavior = () => new Promise(() => {}); // зависает
+    engine.behavior = () => new Promise(() => {}); // hangs
     await host.handle({ target: "host", type: "startAll" });
     await host.handle({ target: "host", type: "updateJob", id: "a", patch: { format: "mkv" } });
     expect(host.getState().queue[0]!.format).toBe("webm");
   });
 
-  it("удаление идущей задачи отменяет движок и не оставляет файлов", async () => {
+  it("removing a running job cancels the engine and leaves no files", async () => {
     await addDraft("a");
     await addDraft("b");
     let release!: () => void;
@@ -135,7 +139,7 @@ describe("QueueHost", () => {
     expect((await db.blobKeys()).filter((k) => k.endsWith(":a"))).toEqual([]);
   });
 
-  it("ошибка ffmpeg → локализованный текст, затем retry", async () => {
+  it("ffmpeg error → localized text, then retry", async () => {
     platform.settings = { ...platform.settings, language: "ru" };
     await addDraft("a");
     engine.behavior = async () => {
@@ -146,7 +150,7 @@ describe("QueueHost", () => {
     const failed = host.getState().queue[0]!;
     expect(failed.status).toBe("error");
     expect(failed.error).toBe("ffmpeg завершился с кодом 1");
-    // Исходник после ошибки сохраняется — иначе нечего повторять.
+    // The source is kept after an error — otherwise there'd be nothing to retry.
     expect(await db.getBlob(blobKey("src", "a"))).toBeTruthy();
 
     engine.behavior = async () => ({ kind: "convert", output: new ArrayBuffer(8) });
@@ -155,7 +159,7 @@ describe("QueueHost", () => {
     expect(host.getState().queue[0]!.status).toBe("done");
   });
 
-  it("если сохранение не удалось — задача всё равно done, результат доступен для «Скачать ещё раз»", async () => {
+  it("if saving fails the job is still done and the result is available for \"Download again\"", async () => {
     platform.failDownloads = true;
     await addDraft("a");
     await host.handle({ target: "host", type: "startAll" });
@@ -166,7 +170,7 @@ describe("QueueHost", () => {
     expect(await db.getBlob(blobKey("out", "a"))).toBeTruthy();
   });
 
-  it("раскадровка: ZIP хранится всегда, кадры по отдельности — если ZIP выключен", async () => {
+  it("frame extraction: ZIP is always stored, individual frames only if ZIP is off", async () => {
     platform.settings = { ...platform.settings, framesAsZip: false, downloadFolder: "" };
     await addDraft("a", { kind: "frames", format: "png", frameFormat: "png" });
     await host.handle({ target: "host", type: "startAll" });
@@ -182,7 +186,7 @@ describe("QueueHost", () => {
     expect((await db.getBlob(blobKey("out", "a")))!.size).toBeGreaterThan(0);
   });
 
-  it("пауза останавливает очередь после текущей задачи", async () => {
+  it("pause stops the queue after the current job", async () => {
     await addDraft("a");
     await addDraft("b");
     let finishA!: () => void;
@@ -201,14 +205,14 @@ describe("QueueHost", () => {
     expect(host.getState().queue.map((j) => j.status)).toEqual(["done", "done"]);
   });
 
-  it("переживает перезапуск: очередь восстанавливается на паузе, сиротские файлы удаляются", async () => {
+  it("survives a restart: queue is restored paused, orphaned files are deleted", async () => {
     await addDraft("a");
     await addDraft("b");
     engine.behavior = () => new Promise(() => {});
     await host.handle({ target: "host", type: "startAll" });
     await new Promise((r) => setTimeout(r, 20));
     await db.putBlob(blobKey("out", "ghost"), new Blob(["x"]));
-    // «Браузер закрыли»: новый хост на той же базе.
+    // "Browser was closed": a new host on the same database.
     await new Promise((r) => setTimeout(r, 20));
     const host2 = new QueueHost({ db, engine: new FakeEngine(), platform });
     await host2.init();
@@ -222,7 +226,7 @@ describe("QueueHost", () => {
     expect(state.log.at(-1)).toContain("paused");
   });
 
-  it("clearDone удаляет завершённые и их результаты", async () => {
+  it("clearDone removes finished jobs and their results", async () => {
     await addDraft("a");
     await host.handle({ target: "host", type: "startAll" });
     await host.whenIdle();

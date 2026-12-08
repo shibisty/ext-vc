@@ -1,4 +1,6 @@
-// Общие типы данных: задача в очереди, настройки, свои пресеты.
+// Shared data types: queue job, settings, custom presets.
+
+import type { Lang } from "./i18n";
 
 export type VideoFormat = "mp4" | "webm" | "mkv" | "avi" | "mov" | "3gp" | "flv" | "ts" | "gif";
 export type AudioFormat = "mp3" | "wav" | "ogg" | "aac" | "flac" | "wma";
@@ -8,10 +10,10 @@ export type PresetId = "web" | "nokia" | "sonyericsson" | "custom";
 export type JobKind = "convert" | "frames";
 
 /**
- * draft      — добавлен, настраивается, в конвертацию не отправлен;
- * pending    — ждёт своей очереди;
- * converting — сейчас в работе;
- * done/error — завершён.
+ * draft      — added, being configured, not yet submitted for conversion;
+ * pending    — waiting its turn;
+ * converting — currently in progress;
+ * done/error — finished.
  */
 export type JobStatus = "draft" | "pending" | "converting" | "done" | "error";
 
@@ -27,7 +29,7 @@ export interface Crop {
   h: number;
 }
 
-/** Ручные параметры («Тонкая настройка» и свои пресеты). Пустое поле = взять из пресета. */
+/** Manual parameters ("Fine-tuning" and custom presets). Empty field = take from the preset. */
 export interface CustomParams {
   resolution?: string; // "1280x720" | "source"
   videoBitrate?: string; // "1000k"
@@ -44,7 +46,7 @@ export interface CustomPreset {
   params: CustomParams;
 }
 
-/** То, что пользователь настраивает у задачи (можно менять только у черновика). */
+/** What the user configures for a job (can only be changed on a draft). */
 export interface JobConfig {
   kind: JobKind;
   format: OutputFormat | FrameFormat;
@@ -59,7 +61,7 @@ export interface JobConfig {
   thumbDataUrl: string | null;
 }
 
-/** Метаданные исходного файла (заполняет панель при добавлении). */
+/** Source file metadata (filled in by the panel when adding). */
 export interface SourceMeta {
   id: string;
   name: string;
@@ -70,7 +72,7 @@ export interface SourceMeta {
   isAudio: boolean;
 }
 
-/** Задача целиком. Байты исходника/результата лежат НЕ здесь, а в IndexedDB (см. db.ts). */
+/** The whole job. Source/result bytes are NOT stored here but in IndexedDB (see db.ts). */
 export interface Job extends SourceMeta, JobConfig {
   status: JobStatus;
   progress: number;
@@ -86,7 +88,7 @@ export interface Job extends SourceMeta, JobConfig {
 }
 
 export interface Settings {
-  language: "auto" | "ru" | "en" | "uk";
+  language: "auto" | Lang;
   theme: "auto" | "dark" | "light";
   downloadFolder: string;
   askEachTime: boolean;

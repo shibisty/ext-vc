@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "Video Converter (ffmpeg.wasm)",
+    "description": "Extension name. A brand — not translated."
+  },
+  "appDesc": {
+    "message": "Конвертуйте відео й аудіо просто в браузері з ffmpeg.wasm: черга, пресети, обрізка, кроп, розкадровка. Нічого не завантажується.",
+    "description": "Store short description, at most 132 characters."
+  }
+}

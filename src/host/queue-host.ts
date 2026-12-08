@@ -1,7 +1,7 @@
-// Хост очереди: живёт в offscreen-документе (Chrome) или в фоновой странице
-// (Firefox). Хранит очередь, запускает задачи по одной, сохраняет результаты.
-// Всё, что зависит от браузера, вынесено в HostPlatform — поэтому класс
-// целиком тестируется в Node с фейковыми движком и платформой.
+// Queue host: lives in the offscreen document (Chrome) or in the background page
+// (Firefox). Holds the queue, runs jobs one at a time, saves the results.
+// Everything browser-dependent is moved into HostPlatform — so the class
+// is fully testable in Node with a fake engine and platform.
 
 import type { HostEvent, HostRequest, QueueState } from "../shared/messages";
 import type { Job, Settings } from "../shared/types";
@@ -11,7 +11,7 @@ import { buildFfmpegArgs, buildFramesArgs, extForFormat, isOutputFormat, mimeFor
 import { expectedOutputDuration } from "../shared/ffmpeg-log";
 import { baseName, safeFileName, withFolder } from "../shared/format";
 import { buildZip } from "../shared/zip";
-import { resolveLang, t, type Lang } from "../shared/i18n";
+import { loadLang, resolveLang, t, type Lang } from "../shared/i18n";
 import type { Engine } from "./engine";
 import { EngineError } from "./engine";
 import { applyPatch, badgeFor, createJob, reorder, restoreQueue } from "./queue-ops";
@@ -20,7 +20,7 @@ export interface HostPlatform {
   broadcast(event: HostEvent): void;
   setBadge(text: string, color: string): void;
   getSettings(): Promise<Settings>;
-  /** Сохраняет blob в Downloads; filename может содержать подпапку. */
+  /** Saves a blob to Downloads; filename may include a subfolder. */
   download(blob: Blob, filename: string, saveAs: boolean): Promise<void>;
 }
 
@@ -32,6 +32,9 @@ export interface HostDeps {
 }
 
 const LOG_LIMIT = 400;
+
+/** "Downloads/<folder>/" as shown to the user. */
+const downloadsPath = (folder: string) => `Downloads/${folder ? folder + "/" : ""}`;
 
 export class QueueHost {
   private queue: Job[] = [];
@@ -70,7 +73,7 @@ export class QueueHost {
     return { queue: this.queue, paused: this.paused, engineReady: this.engineReady, log: this.log };
   }
 
-  /** Обработчик запросов от панели. Возвращает ответ (для getState) или ok. */
+  /** Handler for requests from the panel. Returns a response (for getState) or ok. */
   async handle(req: HostRequest): Promise<unknown> {
     switch (req.type) {
       case "getState":
@@ -143,7 +146,7 @@ export class QueueHost {
     }
   }
 
-  /** Для тестов: дождаться, пока очередь перестанет обрабатываться. */
+  /** For tests: wait until the queue stops processing. */
   whenIdle(): Promise<void> {
     if (!this.processing) return this.persistChain;
     return new Promise<void>((resolve) => this.idleWaiters.push(resolve)).then(() => this.persistChain);
@@ -151,14 +154,14 @@ export class QueueHost {
 
   // ---------------------------------------------------------------------------
 
-  /** Файлы задач, которых уже нет в очереди (например, браузер закрылся посреди удаления). */
+  /** Files of jobs that are no longer in the queue (e.g. the browser closed mid-removal). */
   private async dropOrphanBlobs(): Promise<void> {
     const ids = new Set(this.queue.map((j) => j.id));
     const keys = await this.deps.db.blobKeys();
     await Promise.all(keys.filter((k) => !ids.has(k.slice(k.indexOf(":") + 1))).map((k) => this.deps.db.deleteBlob(k)));
   }
 
-  /** Задачу могли убрать из очереди, пока шли асинхронные шаги до/после движка. */
+  /** The job may have been removed from the queue during async steps before/after the engine. */
   private assertAlive(job: Job): void {
     if (!this.find(job.id)) throw new Error("CANCELLED");
   }
@@ -183,7 +186,7 @@ export class QueueHost {
     this.deps.platform.setBadge(badge.text, badge.color);
   }
 
-  /** Состояние поменялось: разослать и (последовательно) сохранить в IndexedDB. */
+  /** State changed: broadcast and (sequentially) save to IndexedDB. */
   private changed(): void {
     this.broadcastState();
     const snapshot = this.queue.map((j) => ({ ...j }));
@@ -191,7 +194,7 @@ export class QueueHost {
     this.persistChain = this.persistChain
       .then(() => this.deps.db.putJobs(snapshot))
       .then(() => this.deps.db.setKV("order", order))
-      .catch((err) => this.pushLog(t(this.lang, "errorPrefix", this.describeError(err))));
+      .catch((err) => this.pushLog(t(this.lang, "errorPrefix", { error: this.describeError(err) })));
   }
 
   private setProgress(job: Job, progress: number): void {
@@ -203,19 +206,18 @@ export class QueueHost {
 
   private async refreshLang(): Promise<Settings> {
     const settings = await this.deps.platform.getSettings();
-    this.lang = resolveLang(settings.language);
+    this.lang = await loadLang(resolveLang(settings.language));
     return settings;
   }
 
   private describeError(err: unknown): string {
     const raw = String((err as Error)?.message ?? err);
-    if (err instanceof EngineError && err.code !== undefined) return t(this.lang, "exitCode", err.code);
+    if (err instanceof EngineError && err.code !== undefined) return t(this.lang, "exitCode", { code: err.code });
     if (raw === "CANCELLED") return t(this.lang, "cancelled");
     if (raw.startsWith("NO_OUTPUT")) return t(this.lang, "noOutput");
     if (raw === "NO_FRAMES") return t(this.lang, "noFrames");
     if (raw === "SOURCE_MISSING") return t(this.lang, "storageMissing");
-    if (raw === "CORE_MISSING")
-      return "ffmpeg-core не найден в lib/ffmpeg/ — выполните `npm install` и пересоберите расширение (npm run build).";
+    if (raw === "CORE_MISSING") return t(this.lang, "coreMissing");
     return raw;
   }
 
@@ -250,17 +252,17 @@ export class QueueHost {
       this.assertAlive(job);
       if (job.kind === "frames") await this.runFrames(job, input, settings);
       else await this.runConvert(job, input, settings);
-      // Задачу могли убрать из очереди, пока она шла.
+      // The job may have been removed from the queue while it was running.
       if (!this.find(job.id)) return;
       job.status = "done";
       job.progress = 1;
-      // Исходник больше не нужен (повтор возможен только для ошибок) — освобождаем место.
+      // The source is no longer needed (retry is only possible for errors) — free up the space.
       await this.deps.db.deleteBlob(blobKey("src", job.id));
     } catch (err) {
       if (!this.find(job.id)) return;
       job.status = "error";
       job.error = this.describeError(err);
-      this.pushLog(t(this.lang, "errorPrefix", `${job.name}: ${job.error}`), job.id);
+      this.pushLog(t(this.lang, "errorPrefix", { error: `${job.name}: ${job.error}` }), job.id);
     }
     this.changed();
   }
@@ -300,12 +302,12 @@ export class QueueHost {
       job.autoSaved = true;
       job.savedPath = settings.askEachTime ? null : filename;
       this.pushLog(
-        settings.askEachTime ? t(this.lang, "askEachTimeSaved") : t(this.lang, "savedLog", settings.downloadFolder),
+        settings.askEachTime ? t(this.lang, "askEachTimeSaved") : t(this.lang, "savedLog", { path: downloadsPath(settings.downloadFolder) }),
         job.id,
       );
     } catch (err) {
       job.autoSaved = false;
-      this.pushLog(t(this.lang, "saveFailed", this.describeError(err)), job.id);
+      this.pushLog(t(this.lang, "saveFailed", { error: this.describeError(err) }), job.id);
     }
   }
 
@@ -327,7 +329,7 @@ export class QueueHost {
     const zip = new Blob([buildZip(result.frames.map((f) => ({ name: f.name, data: new Uint8Array(f.data) })))], {
       type: "application/zip",
     });
-    // ZIP храним всегда — из него работает «Скачать ещё раз».
+    // Always keep the ZIP — "Download again" works from it.
     await this.deps.db.putBlob(blobKey("out", job.id), zip);
     job.resultFormat = "zip";
     job.resultMime = "application/zip";
@@ -341,10 +343,10 @@ export class QueueHost {
         await this.deps.platform.download(zip, filename, false);
         job.savedPath = filename;
         job.autoSaved = true;
-        this.pushLog(t(this.lang, "framesZipSaved", result.frames.length, settings.downloadFolder), job.id);
+        this.pushLog(t(this.lang, "framesZipSaved", { n: result.frames.length, path: downloadsPath(settings.downloadFolder) }), job.id);
       } catch (err) {
         job.autoSaved = false;
-        this.pushLog(t(this.lang, "saveFailed", this.describeError(err)), job.id);
+        this.pushLog(t(this.lang, "saveFailed", { error: this.describeError(err) }), job.id);
       }
     } else {
       const mime = mimeForFormat(ext);
@@ -358,13 +360,13 @@ export class QueueHost {
           );
           saved++;
         } catch (err) {
-          this.pushLog(`${frame.name}: ${t(this.lang, "saveFailed", this.describeError(err))}`, job.id);
+          this.pushLog(`${frame.name}: ${t(this.lang, "saveFailed", { error: this.describeError(err) })}`, job.id);
         }
         this.setProgress(job, 0.9 + (0.1 * (i + 1)) / result.frames.length);
       }
       job.autoSaved = saved > 0;
       job.savedPath = saved ? withFolder(settings.downloadFolder, `${base}_frames/`) : null;
-      this.pushLog(t(this.lang, "framesSaved", saved), job.id);
+      this.pushLog(t(this.lang, "framesSaved", { n: saved }), job.id);
     }
   }
 }

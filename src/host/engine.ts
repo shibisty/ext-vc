@@ -1,6 +1,6 @@
-// Клиент движка на стороне хоста очереди: держит скомпилированный
-// WebAssembly.Module (компиляция 24 МБ wasm — один раз) и под каждую задачу
-// поднимает свежий Worker с новым экземпляром ffmpeg.
+// Engine client on the queue host side: holds the compiled
+// WebAssembly.Module (compiling the 24 MB wasm happens once) and for each job
+// spins up a fresh Worker with a new ffmpeg instance.
 
 import type { EngineResult, EngineTask, FromWorker, ToWorker } from "../engine/protocol";
 
@@ -10,10 +10,10 @@ export interface EngineCallbacks {
 }
 
 export interface Engine {
-  /** Готовит движок (компиляция wasm). Ошибка = движок недоступен. */
+  /** Prepares the engine (wasm compilation). An error = the engine is unavailable. */
   warmUp(): Promise<void>;
   run(task: EngineTask, input: ArrayBuffer, cb: EngineCallbacks): Promise<EngineResult>;
-  /** Прерывает текущую задачу (run() отклоняется с ошибкой CANCELLED). */
+  /** Aborts the current job (run() rejects with a CANCELLED error). */
   cancel(): void;
 }
 
@@ -53,8 +53,8 @@ export class WorkerEngine implements Engine {
         try {
           return await WebAssembly.compileStreaming(res);
         } catch {
-          // compileStreaming требует Content-Type application/wasm; если
-          // браузер отдал другой — компилируем из буфера.
+          // compileStreaming requires Content-Type application/wasm; if
+          // the browser served something else, compile from a buffer.
           const again = await fetch(url);
           return WebAssembly.compile(await again.arrayBuffer());
         }
@@ -81,7 +81,7 @@ export class WorkerEngine implements Engine {
         };
         worker.onerror = (e) => {
           e.preventDefault?.();
-          // Чаще всего это нехватка памяти WASM на очень большом файле.
+          // Most often this is WASM running out of memory on a very large file.
           reject(new EngineError(e.message || "WORKER_CRASHED"));
         };
         const msg: ToWorker = {

@@ -1,7 +1,7 @@
-// Генерация manifest.json под цель сборки. Chrome — MV3 (service worker +
-// offscreen-документ + side panel). Firefox — MV2 с постоянной фоновой
-// страницей: offscreen API там нет, а фоновая страница MV3 в Firefox
-// выгружается по простою и убила бы конвертацию посреди файла.
+// Generates manifest.json for the build target. Chrome — MV3 (service worker +
+// offscreen document + side panel). Firefox — MV2 with a persistent background
+// page: there's no offscreen API there, and an MV3 background page in Firefox
+// is unloaded when idle and would kill a conversion mid-file.
 
 export type Target = "chrome" | "firefox";
 
@@ -10,14 +10,18 @@ const CSP = "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'";
 
 export const GECKO_ID = "video-converter@shibisty";
 
+// The name and description come from public/_locales/<code>/messages.json (54 locales), generated
+// from the interface dictionaries by scripts/store-locales.mjs.
+
 export function buildManifest(target: Target, version: string): Record<string, unknown> {
   const common = {
-    name: "Video Converter (ffmpeg.wasm)",
+    name: "__MSG_appName__",
     version,
-    description: "Очередь конвертации видео/аудио прямо в браузере на базе ffmpeg.wasm. Без загрузки на сервер.",
+    description: "__MSG_appDesc__",
+    default_locale: "en",
     icons: ICONS,
   };
-  const action = { default_popup: "panel.html", default_icon: ICONS, default_title: "Video Converter" };
+  const action = { default_popup: "panel.html", default_icon: ICONS, default_title: "__MSG_appName__" };
 
   if (target === "chrome") {
     return {
@@ -40,7 +44,7 @@ export function buildManifest(target: Target, version: string): Record<string, u
     sidebar_action: {
       default_panel: "panel.html?mode=sidepanel",
       default_icon: ICONS,
-      default_title: "Video Converter",
+      default_title: "__MSG_appName__",
       open_at_install: false,
     },
     permissions: ["storage", "unlimitedStorage", "downloads"],
@@ -49,7 +53,7 @@ export function buildManifest(target: Target, version: string): Record<string, u
       gecko: {
         id: GECKO_ID,
         strict_min_version: "115.0",
-        // Расширение ничего никуда не отправляет — всё локально.
+        // The extension doesn't send anything anywhere — everything is local.
         data_collection_permissions: { required: ["none"] },
       },
     },
